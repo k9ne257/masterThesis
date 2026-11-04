@@ -13,7 +13,8 @@ Durable rules and working approaches for this thesis, for both the author and AI
 
 ## 2. Content & honesty
 
-- Never invent facts, citations, numbers or results. Bibliographic data comes from Zotero (Better BibTeX keys), never typed from memory.
+- Never invent facts, citations, numbers or results. Bibliographic data comes from Zotero (Better BibTeX keys), never typed from memory. Until Zotero is set up, `thesis/bibliography/manual.bib` holds interim entries whose metadata was checked against the PDF or the publisher/arXiv page (provenance recorded per entry); import them into Zotero with the same keys later.
+- Literature claims: distinguish *demonstrated*, *described*, *not reported* and *explicitly absent*; "not reported" never means "not implemented". Sources checked only at abstract level are marked as such in the text.
 - Literature matrix (`lit/literature-matrix.md`): fill a cell only with what the paper itself says; open cells stay `TODO`.
 - Not-yet-written text is marked with `\placeholder{...}` or `\todo{...}`, never with plausible-sounding filler.
 - Results in chapter 6 come only from scripts in `analysis/scripts/` run on real data; figures are generated into `thesis/figures/`, not drawn by hand.

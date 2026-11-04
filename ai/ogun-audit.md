@@ -87,6 +87,22 @@ Status: **I** implemented · **P** partially implemented · **D** designed only 
 9. `ogun-courses` commit `a0980c6` message says "not live tested"; its `current-state.md` reports a 20/20 runtime verification on 2026-10-08.
 10. Docs call Ogun an "MBA research prototype"; the MSc thesis is a separate study. The thesis should not adopt the MBA framing.
 
+## HITL findings (second pass, 2026-11-04, all three branches)
+
+| Finding | Evidence |
+|---|---|
+| M7.3 refinement workflow exists on **all three branches** (`main`, `feature/ogun-ai`, `feature/course-generation`); the latter adds mid-call cancellation (`GenerationRunEndedException`) and round comparison (frontend) | `application/RefinementRound.java`, `RefinementState.java`, `MultiStageGenerationService.java` on each worktree |
+| Round 1 = STRUCTURED prompt (`structured/v2.txt`); refinement rounds use `multi-stage/refine/v1.txt` with placeholders `{{OGUN_WORKING_COURSE}}`, `{{OGUN_IMPROVE_NOTES}}`, `{{OGUN_PRESERVE_NOTES}}`, `{{OGUN_ADDITIONAL_NOTES}}`, `{{OGUN_MANUAL_EDIT_STATE}}`; priority: notes > working course > source policy > previous context > general knowledge | `resources/prompts/course/multi-stage/refine/v1.txt`, `prompt/RefinementPromptBuilder.java` |
+| Edited course **is** passed to the next model call (human-guided regeneration), not only stored | `RefinementPromptBuilder`, `MultiStageGenerationService.refine` |
+| Per round stored immutably: `aiOutputCourse`, `input.creatorEditedCourse` + hash, `manualChangesPresent`, `manualChangeSummary` (module/lesson level, "never a text diff"), `reviewNotes`, call metrics, errors | `RefinementRound.java`, `WorkingCourses.describeChanges` |
+| Finalisation record: `finalizedAfterRound`, `finalizedWithManualEditsAfterLastAiCall`, call counts, `finalCourse` + hash | `RefinementFinalization.java` |
+| Saves between rounds keep only the latest working course (`workingRevision`, `workingCourseUpdatedAt`); **no per-save history, no editing-time capture** | `RefinementState.java`, `saveWorkingCourse` |
+| Optimistic concurrency on saves (`expectedRevision` → 409) and pessimistic row lock for refine | `MultiStageGenerationService`, `RefinementRunLock` |
+| Working course validation after round 1: structural floor + size guardrails + citation provenance (per lesson while blueprint shape holds, run-wide after restructuring) | `WorkingCourseValidator.java` Javadoc |
+| Judge evaluates only `GenerationRun.outputSnapshot` (= finalised course for MULTI_STAGE); **round artefacts cannot be judged** | `evaluation/application/EvaluationEvidenceLoader.java` l. 53–79 |
+| Free draft editing (BASIC/STRUCTURED): in place on `main`/`ogun-ai`, model original stays in `outputSnapshot`; checkpoints with `basedOnVersionId` only on `feature/course-generation` | `CourseService.updateDraftContent`; ogun-courses `CourseCheckpoint` |
+| Prompt composition: one **user** message (no system message) = filled template + Spring AI `BeanOutputConverter` format instruction; assembled prompt not stored | `SpringAiClient.generate`, `callWithTimeout` (`chatClient.prompt().user(prompt)`) |
+
 ## Open technical evidence needed before the chapter is final
 
 - Merge state: which commit the thesis will document (ideally one merged commit containing M-AI.3 and M8).
