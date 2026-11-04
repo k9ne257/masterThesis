@@ -1,0 +1,32 @@
+% Evidence model for experiments: implemented (solid) vs designed (dashed).
+% Evidence: GenerationRun, GenerationRunSourceSnapshot, GenerationEvaluation;
+% Experiment = docs/specs/013 (M-AI.4), not implemented.
+\begin{tikzpicture}[
+  font=\small,
+  ent/.style={draw, rounded corners=2pt, align=center, minimum width=34mm, minimum height=10mm, fill=white},
+  planned/.style={ent, dashed, text=gray},
+  file/.style={draw, align=center, minimum width=30mm, minimum height=8mm, fill=gray!12, font=\footnotesize},
+  rel/.style={-{Stealth[length=2mm]}, thick},
+  prel/.style={rel, dashed, gray},
+  lbl/.style={font=\scriptsize, midway, fill=white, inner sep=1pt},
+  node distance=9mm and 12mm,
+]
+  \node[planned] (exp) {\textbf{Experiment}\\\footnotesize designed (M-AI.4)};
+  \node[ent, below=of exp] (run) {\textbf{GenerationRun}\\\footnotesize strategy, model, prompt refs, tokens};
+  \node[ent, left=of run] (spec) {\textbf{Specification}\\\textbf{evidence}\\\footnotesize JSON + SHA-256};
+  \node[ent, below=of spec] (snap) {\textbf{Source snapshot}\\\footnotesize exact prompt text + SHA-256\\\footnotesize immutable, one per source};
+  \node[ent, below=of run] (ver) {\textbf{CourseVersion}\\\footnotesize generated content};
+  \node[ent, right=of run] (eval) {\textbf{Generation-}\\\textbf{Evaluation}\\\footnotesize immutable when finished};
+  \node[ent, below=of eval] (score) {\textbf{EvaluationScore}\\\footnotesize one per rubric dimension};
+  \node[file, above=of eval] (rub) {Rubric file\\\footnotesize manifest + SHA-256};
+  \node[file, left=of exp] (tpl) {Prompt template file\\\footnotesize path + SHA-256 on run};
+
+  \draw[prel] (exp) -- node[lbl] {groups 1..n} (run);
+  \draw[rel] (run) -- node[lbl] {1} (spec);
+  \draw[rel] (run) -- node[lbl] {0..n} (snap);
+  \draw[rel] (run) -- node[lbl] {0..1} (ver);
+  \draw[rel] (eval) -- node[lbl] {judges} (run);
+  \draw[rel] (eval) -- node[lbl] {1..n} (score);
+  \draw[rel] (eval) -- node[lbl] {pins} (rub);
+  \draw[rel] (run.north west) -- node[lbl] {refs} (tpl.south);
+\end{tikzpicture}

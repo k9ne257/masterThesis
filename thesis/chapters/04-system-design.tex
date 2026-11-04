@@ -1,39 +1,602 @@
 % !TEX root = ../main.tex
-\chapter{Ogun: System Design}
+% -----------------------------------------------------------------------------
+% Chapter 4 -- first draft (2026-11-04), written from a read-only audit of the
+% Ogun repositories. Evidence for every implementation claim: ai/ogun-audit.md.
+% Audited state: feature/ogun-ai @ c25b368 (evaluation), feature/course-generation
+% @ a0980c6 (checkpoints), main @ 3e339a3. Update when the branches are merged.
+% Style: ai/writing-style.md (voice of the author's Bachelor's thesis).
+% -----------------------------------------------------------------------------
+\chapter{Design and Implementation of \ogun{}}
 \label{ch:system}
 
-\section{System Requirements}
-\label{sec:system:system-requirements}
+This chapter describes \ogun{}, the system that serves as the research apparatus of this thesis.
+\ogun{} is a web-based authoring system in which a course creator describes a course, adds
+source material, and lets a \ac{LLM} generate a draft course from it with one of three
+\glspl{generation-strategy}. Beyond generating content, the system records how every draft
+was produced and can have a second \ac{LLM} judge the result against a versioned rubric. These
+two capabilities make it possible to study teacher-centred, source-grounded generation under
+controlled and traceable conditions, which is the purpose of the experiments in \cref{ch:method}.
 
-\placeholder{Functional and non-functional requirements of Ogun.}
+The chapter documents the system as it is implemented, not as it is planned. Each component is
+therefore labelled as \emph{implemented}, \emph{partially implemented}, \emph{designed} (specified
+but without code) or \emph{planned} (roadmap only). The description is based on the source code
+of \ogun{} as primary evidence; the architecture documents and specifications of the project are
+used to explain design decisions. The implementation is spread over three branches of one
+repository at the time of writing: the merged baseline (\code{main}), a branch that adds the
+evaluation subsystem (\code{feature/ogun-ai}) and a branch that adds version checkpoints
+(\code{feature/course-generation}). Where a component exists only on one of these branches, this
+is stated. \verifyimpl{Re-audit against one merged, tagged commit before submission and cite that
+commit hash here.}
 
-\section{Overall Architecture}
-\label{sec:system:overall-architecture}
+\Cref{sec:system:requirements} derives the requirements that shaped the system.
+\Cref{sec:system:tools} lists the tools and software used to build it, and
+\cref{sec:system:architecture} gives the overall architecture. The generation pipeline, the
+generation strategies and the integration of language models follow in
+\cref{sec:system:pipeline,sec:system:strategies}. \Cref{sec:system:evaluation} describes the
+evaluation subsystem and \cref{sec:system:reproducibility} the infrastructure for traceable
+experiments. The chapter closes with the system boundaries in \cref{sec:system:security} and
+an overview of the implementation status and its limitations in \cref{sec:system:status}.
 
-\placeholder{Frontend, backend (modular monolith), persistence, AI provider abstraction.}
+% =============================================================================
+\section{System Objectives and Requirements}
+\label{sec:system:requirements}
 
-\section{Content Generation Pipeline}
-\label{sec:system:content-generation-pipeline}
+\ogun{} was developed with two objectives. As a product, it is an authoring tool for structured
+learning content, organised as courses, modules, lessons and assessments; the healthcare
+academy Medivio Academy is its first consumer, but the generation engine itself is not tied to
+one subject domain. As a research instrument, it must allow different ways of generating content
+to be compared on the same inputs, with enough recorded evidence that each comparison can be
+checked afterwards. The project does not contain a separate requirements document. The
+requirements below were therefore derived from the project's architecture documents and domain
+specifications and from the rules the codebase enforces.
 
-\placeholder{From course specification and sources to course versions.}
+\subsection{Functional Requirements}
 
-\section{Generation Strategies}
-\label{sec:system:generation-strategies}
+\begin{itemize}
+  \item \textbf{Course specification:} A creator describes a course by title, description,
+        target audience, level and learning objectives. This \emph{course specification} is the
+        authoring brief for every generation.
+  \item \textbf{Source material:} A creator attaches the material a course should be based on,
+        as plain text, as an uploaded \ac{PDF} file or as a web page that is fetched once and
+        stored as a snapshot.
+  \item \textbf{Generation with selectable strategies:} The creator chooses one of three
+        generation strategies (\cref{sec:system:strategies}); the system generates a complete
+        draft course of modules and lessons from the specification and the sources.
+  \item \textbf{Human control:} Generated content is a draft. The creator can edit it, refine
+        it in further rounds together with the model, and decide when it is final. Generated
+        content is never published automatically.
+  \item \textbf{Versioning:} Every generated course is stored as a numbered course version, so
+        earlier states remain available.
+  \item \textbf{Assessment generation:} Quiz questions can be generated from the course content.
+  \item \textbf{Observability:} Every generation run is recorded with its strategy, model,
+        prompt, token usage, timing and outcome, and the runs can be inspected and compared in
+        an administrative console.
+  \item \textbf{Evaluation:} A generated course can be scored against a versioned rubric by an
+        \ac{LLM}-based judge, repeatedly and by different judges.
+\end{itemize}
 
-\placeholder{BASIC, STRUCTURED and MULTI\_STAGE (human-in-the-loop refinement).}
+\subsection{Non-Functional and Research Requirements}
 
-\section{Model Integration}
+\begin{itemize}
+  \item \textbf{Comparability:} The generation strategies must be implemented separately, so
+        that changes to one strategy cannot silently change another. The simplest strategy must
+        stay deliberately minimal, because it is the baseline of the comparison.
+  \item \textbf{Provider independence:} Business logic must not depend on the software
+        development kit of one model vendor, so that models from different providers can be
+        exchanged and compared.
+  \item \textbf{Traceability:} For every run it must be possible to determine afterwards which
+        specification, which source text and which prompt template the model received.
+  \item \textbf{Separation of production and judgement:} Quality judgements must be stored
+        separately from the generation record, so that one run can be evaluated many times and
+        an evaluation never alters the evidence it judges.
+  \item \textbf{No invented data:} Values the system cannot observe, such as token counts a
+        provider did not report, are stored as unknown rather than estimated.
+  \item \textbf{Simplicity:} The system should stay operable by one developer; distributed
+        infrastructure is avoided until a concrete requirement demands it
+        (\cref{sec:system:architecture}).
+\end{itemize}
+
+% =============================================================================
+\section{Tools and Software}
+\label{sec:system:tools}
+
+The following tools were employed to implement \ogun{}. The backend was written in
+\textbf{Java 21} with \textbf{Spring Boot 4}, which provides the web layer, dependency injection,
+asynchronous execution and data access. \textbf{Spring AI 2.0} was used as the integration layer
+for language models; it offers a common chat interface for several providers and converts model
+responses into typed Java objects. Through it, \textbf{Google Gemini} (default model
+\code{gemini-3.5-flash-lite}) and \textbf{OpenAI} models were connected. Persistence relies on
+the \textbf{\ac{JPA}} with \textbf{Hibernate} on a \textbf{MySQL 8.4} database. Uploaded source
+files are stored in \textbf{MinIO}, an object store compatible with the Amazon S3 interface,
+accessed through the \textbf{AWS SDK for Java}. Text is extracted from \ac{PDF} files with
+\textbf{Apache PDFBox}, and web pages are converted to plain text with \textbf{Jsoup}. The build is
+managed with \textbf{Gradle}.
+
+The frontend was implemented with \textbf{Next.js 16} and \textbf{React 19} in
+\textbf{TypeScript}. Its interface components come from \textbf{shadcn/ui} and are styled with
+\textbf{Tailwind CSS}; charts in the administrative console are drawn with \textbf{Recharts}.
+All services run in containers orchestrated with \textbf{Docker Compose}: the database, the object
+store, the backend and the frontend.
+
+Automated tests were written with \textbf{JUnit 6} (Jupiter) and the Spring Boot test support. Integration
+tests start the complete backend against an in-memory \textbf{H2} database and replace the
+language model and the object store with in-process fakes, so that the test suite never makes a
+paid provider call. The last recorded run of the suite comprised 418 tests on the evaluation
+branch. \verifyimpl{Re-run the backend test suite on the documented commit and report the
+current number and result; the stored report dates from 8 October 2026 and showed one failing
+test caused by line endings.}
+
+For version control, \textbf{Git} and \textbf{GitHub} were used. Development ran in parallel
+\emph{worktrees} of one repository, one per workstream: core course authoring and generation,
+\ac{AI} observability and evaluation, and (planned) security. Each workstream keeps its own
+milestone plan in the repository, and design decisions are recorded in architecture documents
+and numbered specifications next to the code.
+
+% =============================================================================
+\section{System Architecture}
+\label{sec:system:architecture}
+
+\ogun{} consists of two deployable services, a frontend and a backend, and one relational
+database (\cref{fig:system:architecture}). The frontend is a thin client: it renders the
+authoring workspace and the administrative console and sends every request to the backend
+through a \ac{REST} interface that exchanges \ac{JSON}. It holds no domain state of its own and
+never sees an \ac{API} key or a prompt. The backend owns all domain logic, persistence, generation
+orchestration, prompt handling, validation, telemetry and evaluation.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/diagrams/ogun-architecture}}
+  \caption{System architecture of \ogun{}. Solid boxes are implemented; the dashed box is
+           designed only. The \code{evaluation} package exists on the evaluation branch.}
+  \label{fig:system:architecture}
+\end{figure}
+
+\subsection{Modular Monolith}
+
+The backend is a \textbf{\textit{modular monolith}}: a single deployable application whose code
+is divided into feature packages with clear responsibilities, rather than a set of independent
+services. \citeneeded{definition of the modular monolith, e.g. a software architecture textbook}
+The backend consists of the following packages:
+
+\begin{itemize}
+  \item \textbf{\code{course}:} courses, course specifications and course versions.
+  \item \textbf{\code{source}:} source ingestion for text, \ac{PDF} upload and web pages.
+  \item \textbf{\code{generation}:} generation runs, the three strategies, prompt construction,
+        the provider abstraction and operational comparison of runs.
+  \item \textbf{\code{assessment}:} generation and editing of assessments.
+  \item \textbf{\code{evaluation}:} rubrics, the \ac{LLM} judge, evaluation records and their
+        comparison (evaluation branch only).
+  \item \textbf{\code{shared}:} cross-cutting infrastructure such as object storage, \ac{PDF}
+        extraction, error handling and configuration.
+\end{itemize}
+
+Each package is split internally into the layers \code{domain}, \code{persistence},
+\code{application} and \code{api} where needed. The decision against microservices, message
+brokers and container orchestration was taken deliberately. A single backend is sufficient for
+the size of the domain and of the team, and the state of long-running work is kept in the
+database (\cref{sec:system:pipeline}), which provides the recovery guarantee a message queue
+would otherwise be introduced for. The cost of this decision is that all features share one
+process and one database schema; the schema is created and extended automatically by Hibernate
+(\code{ddl-auto=update}) and there are no versioned migration scripts.
+
+\subsection{Domain Model}
+
+The central domain objects are the following:
+
+\begin{itemize}
+  \item \textbf{Course} and \textbf{CourseSpecification:} the course and its authoring brief.
+  \item \textbf{CourseVersion:} a numbered snapshot of the course content, stored as a
+        \ac{JSON} document of modules and lessons. Generation always creates a new version;
+        manual edits change the current draft version in place.
+  \item \textbf{Source:} one piece of grounding material together with its extracted text.
+  \item \textbf{GenerationRun:} the record of one generation attempt, including its status,
+        processing stages, telemetry and evidence (\cref{sec:system:reproducibility}).
+  \item \textbf{GenerationEvaluation} and \textbf{EvaluationScore:} one quality judgement of a
+        run and its per-dimension scores (\cref{sec:system:evaluation}).
+\end{itemize}
+
+States that can be derived from stored facts, for example whether a course is ready for
+generation, are computed when they are read instead of being stored as separate status fields.
+This avoids inconsistencies between a stored status and the facts it summarises.
+
+% =============================================================================
+\section{Educational Content Generation Pipeline}
+\label{sec:system:pipeline}
+
+A generation is started by a request that names the course and the strategy. The backend
+creates a \code{GenerationRun} in status \code{PENDING}, returns its identifier immediately and
+executes the generation asynchronously on a bounded thread pool inside the same process. The
+frontend then polls the run until it reaches a terminal status. A run passes through the
+statuses \code{PENDING}, \code{RUNNING} and either \code{COMPLETED}, \code{FAILED} or
+\code{CANCELLED}; human-in-the-loop runs can additionally wait in \code{AWAITING\_CREATOR\_INPUT}.
+Because every run is a database row, a run that was interrupted by a restart is detected on the
+next start-up and marked as failed (or, for a refinement run, handed back to the creator)
+instead of remaining in progress indefinitely.
+
+\Cref{fig:system:pipeline} shows the steps of a single-call generation, as used by the
+\strategy{BASIC} and \strategy{STRUCTURED} strategies.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{0.95\linewidth}{!}{\input{figures/diagrams/generation-pipeline}}
+  \caption{Pipeline of a single-call course generation and the data recorded on the
+           \code{GenerationRun}.}
+  \label{fig:system:pipeline}
+\end{figure}
+
+\subsection{Source Ingestion and Source Context}
+
+Sources are processed when they are added, not when a course is generated. Plain text is stored
+as given. An uploaded \ac{PDF} file is stored in the object store and its text is extracted.
+A web page is fetched exactly once; the fetcher validates every resolved network address,
+including every redirect, against private and local address ranges to prevent \ac{SSRF}, and it
+limits redirects, response size and time. Only sources whose extraction succeeded (status
+\code{READY}) are used for generation, so a generation never depends on a remote server being
+reachable.
+
+Before the prompt is built, the \code{SourceContextBuilder} assembles the text of the selected
+sources into one \textbf{\textit{source context}}, in a fixed order and with a header per source
+that carries its title and identifier. The context is limited to 250{,}000 characters by default.
+Each source is marked as used in full, used in part or omitted, and generation proceeds even if
+the budget cuts sources. The usage of each source is stored with the run, so that a reader of the
+results can see whether a model received all of the material.
+
+\subsection{Prompt Construction, Generation and Validation}
+
+Prompts are kept as versioned template files in the backend's resources, one directory per
+strategy and version (for example \code{prompts/course/basic/v1.txt}), and are filled with the
+specification, the source context and, depending on the strategy, the creator's configuration.
+\Cref{lst:system:basic-prompt} shows the complete template of the \strategy{BASIC} strategy.
+
+\begin{lstlisting}[style=prompt, caption={Prompt template of the \strategy{BASIC} strategy
+  (\code{prompts/course/basic/v1.txt}). Placeholders in braces are filled by the
+  \code{BasicPromptBuilder}.}, label={lst:system:basic-prompt}]
+Generate a professional learning course.
+
+Course title:
+{title}
+
+Description:
+{description}
+
+Target audience:
+{targetAudience}
+
+Level:
+{level}
+
+Learning objectives:
+{learningObjectives}
+
+Use the following source material:
+
+{sourceContext}
+
+Return a structured course with a title, description, target audience, level, learning objectives, and modules.
+
+Generate at least {minModules} modules. Each module must contain at least {minLessonsPerModule} lessons.
+
+Each lesson must contain:
+- a meaningful title
+- a learning objective
+- substantive lesson content
+\end{lstlisting}
+
+The filled prompt is sent to the model through the provider abstraction described in
+\cref{sec:system:model-integration}. The model is asked for \textbf{\textit{structured
+output}}: Spring AI appends a format instruction derived from the Java record
+\code{GeneratedCourse} to the prompt and parses the response back into that record. A response
+that cannot be parsed fails the run. A parsed response is still treated as untrusted input and is
+validated before anything is stored: the course must have the required structure and minimum
+size (by default four modules of three lessons for \strategy{BASIC}), and for
+\strategy{STRUCTURED} every citation must refer to a source that was actually made available to
+that lesson. If validation fails, the run is marked \code{FAILED} with an error code and no
+course version is created; there is no automatic retry and no fallback to a partial result. Only
+a valid course is stored as a new \code{CourseVersion}, which then becomes the current draft.
+
+% =============================================================================
+\section{Generation Strategies and Model Integration}
+\label{sec:system:strategies}
+
+\subsection{Strategy Abstraction}
+
+Each strategy is implemented as its own executor class behind the common interface
+\code{GenerationStrategyExecutor} (\cref{lst:system:interfaces}). Keeping the strategies in
+separate classes, instead of branching inside one shared generator, ensures that an improvement
+made to one strategy cannot leak into another, which would invalidate a comparison between them.
+
+\begin{lstlisting}[language=Java, caption={The \code{GenerationStrategyExecutor} and
+  \code{AiClient} interfaces (comments removed).}, label={lst:system:interfaces}]
+public interface GenerationStrategyExecutor {
+    void execute(String runId);
+}
+
+public interface AiClient {
+    String provider();
+    <T> AiGenerationResult<T> generate(AiGenerationRequest request, Class<T> responseType);
+}
+
+public record AiGenerationResult<T>(T output, String model, ProviderTokenUsage tokenUsage) {}
+public record ProviderTokenUsage(Integer inputTokens, Integer outputTokens, Integer totalTokens) {}
+\end{lstlisting}
+
+The abstraction is not applied uniformly, however. Only \strategy{BASIC} runs are dispatched
+through the generic \code{GenerationExecutorRouter}. \strategy{STRUCTURED} and
+\strategy{MULTI\_STAGE} require a full creator configuration that the generic request cannot
+carry, so each has its own endpoint and service that create and execute its runs directly. The
+strategies are therefore isolated from each other, but they are not selected through one common
+mechanism.
+
+\subsection{The Three Strategies}
+
+\begin{itemize}
+  \item \textbf{\strategy{BASIC}:} one prompt (\cref{lst:system:basic-prompt}) and one model
+        call. It receives the specification and the source context and nothing else. It is the
+        experimental baseline and is intentionally kept minimal.
+  \item \textbf{\strategy{STRUCTURED}:} one model call with a detailed, creator-defined
+        configuration: output language, pedagogical instructions, a \emph{source policy}, citation
+        settings and a module--lesson blueprint that fixes the number and titles of modules and
+        lessons and may assign individual sources to individual lessons. The source policy is
+        either \code{STRICT} (only the selected sources may be used; unsupported facts must be
+        omitted) or \code{AUGMENTED} (the sources are primary, general knowledge may fill gaps,
+        but citations may never be invented). The output is checked against the blueprint and
+        the citation rules (\cref{sec:system:pipeline}).
+  \item \textbf{\strategy{MULTI\_STAGE}:} an interactive, human-in-the-loop refinement. The first
+        round is a \strategy{STRUCTURED} generation with the same prompt. The run then pauses in
+        \code{AWAITING\_CREATOR\_INPUT}. The creator can edit the working course directly and write
+        review notes in three fields: what to improve, what to preserve and further remarks. On
+        request, a refinement call sends the original configuration, the sources, the
+        \emph{edited} course and the notes to the model, which returns a complete revised course.
+        This loop repeats until the creator finalises the course or the configured limit of model
+        calls (four by default) is reached. Only finalisation creates a course version. Every
+        round, with its input, output, notes and metrics, is kept immutable in the run.
+\end{itemize}
+
+An earlier version of \strategy{MULTI\_STAGE} was an autonomous pipeline of planning, generation,
+critique and revision calls. It was replaced by the interactive variant described above; its code
+and prompt templates remain in the repository but are no longer called. The replacement has a
+consequence for the research design: a finalised \strategy{MULTI\_STAGE} course contains the
+creator's own edits, so it measures the result of human--\ac{AI} collaboration and not the output
+of a model alone. \Cref{ch:method} has to take this into account when the strategies are
+compared.
+
+\strategy{STRUCTURED} and \strategy{MULTI\_STAGE} can additionally receive selected earlier
+versions of the same course as context. These versions serve for continuity of wording and
+structure only; they may not be cited and are not treated as evidence. Their text is fixed and
+hashed when the run starts, so later edits to the course do not change what a running generation
+sees.
+
+\subsection{Model Integration}
 \label{sec:system:model-integration}
 
-\placeholder{Provider-agnostic AiClient, supported providers and models.}
+All model access goes through the provider-neutral interface \code{AiClient}
+(\cref{lst:system:interfaces}). Its only implementation, \code{SpringAiClient}, is the only
+class in the generation code that imports Spring AI types. It contains no provider-specific
+logic: the provider is selected by configuration (\code{OGUN\_AI\_PROVIDER}), and Spring AI
+creates the matching chat model. Gemini is the default and OpenAI the alternative. Exactly one
+provider is active per deployment; comparing providers therefore means running the same inputs
+on two configurations. Every call has a hard timeout of 180 seconds.
 
-\section{Evaluation Subsystem}
-\label{sec:system:evaluation-subsystem}
+The model name recorded on a run is the name the provider reports in its response, not only the
+requested one. Token usage is stored exactly as reported: input tokens, output tokens and the
+provider's own total. The total is never recomputed from the two parts, because for some models
+it includes internal reasoning tokens that are not part of the output count. If a provider reports
+no usage, the fields remain empty.
 
-\placeholder{Rubrics, evaluator types, LLM judge, evaluations separate from generation runs.}
+The system does not set sampling parameters such as temperature or a random seed for generation;
+the providers' default values apply. Repeated generations from the same input can therefore
+differ. Monetary cost is not recorded: the system stores tokens, and pricing per model is planned
+but not implemented. \verifyimpl{Decide whether temperature/seed are pinned for the experiments
+in \cref{ch:method}; this needs a code change in \ogun{}.}
 
-\section{Reproducibility and Source Snapshots}
-\label{sec:system:reproducibility-and-source-snapshots}
+% =============================================================================
+\section{Evaluation Architecture}
+\label{sec:system:evaluation}
 
-\placeholder{Immutable evidence snapshots, hashes, prompt versions.}
+The evaluation subsystem judges the quality of a generated course. It is implemented on the
+evaluation branch only and has been exercised by automated tests, but not yet against a real
+judge model. \verifyimpl{Run the first real judge evaluation and confirm the default judge model
+name.}
 
+\subsection{Evaluations Separate from Generation}
+
+A quality judgement is stored as a \code{GenerationEvaluation}, separate from the
+\code{GenerationRun} it judges, never as a column on the run. One run can have any number of
+evaluations, by the same or by different judges, and each evaluation becomes immutable once it
+has finished. Every evaluation records which judge provider and model it used (requested and
+reported), the judge settings, the version and hash of the judge prompt, the rubric key, version
+and hash, and the hashes of the evidence it was shown. Each rubric dimension is stored as an
+\code{EvaluationScore}; a missing score means the dimension did not apply.
+
+\subsection{Versioned Rubrics}
+
+Rubrics are \ac{JSON} files in the backend's resources, listed in a manifest together with the
+\ac{SHA} hash of each file. At start-up the \code{RubricRegistry} recomputes every hash and
+refuses to start if a released rubric file was changed; a changed rubric must be released as a new
+version. This guarantees that scores recorded under one rubric version always refer to the same
+criteria. The only rubric released so far, \code{ogun-course-quality} version~1, is a product
+rubric with six dimensions, each scored as an integer from 1 to 5 (\cref{tab:system:rubric}).
+The overall score is computed by \ogun{}, not by the judge, as the weighted mean over the scored
+dimensions. A rubric designed for the research questions of this thesis does not exist yet.
+\placeholder{Decide whether the thesis uses the product rubric or a dedicated research rubric
+(\cref{sec:method:evaluation-rubrics}).}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Dimensions and weights of the rubric \code{ogun-course-quality}, version 1.}
+  \label{tab:system:rubric}
+  \begin{tabular}{lS[table-format=1.2]}
+    \toprule
+    Dimension & {Weight} \\
+    \midrule
+    Source grounding          & 0.25 \\
+    Objective coverage        & 0.20 \\
+    Specification adherence   & 0.15 \\
+    Clarity                   & 0.15 \\
+    Level appropriateness     & 0.15 \\
+    Structure and progression & 0.10 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{The LLM Judge}
+
+The \textbf{\textit{LLM-as-a-judge}} approach uses a language model to rate the output of another
+model against given criteria. \citeneeded{LLM-as-a-judge, e.g. Zheng et al.\ 2023, and a survey
+of its biases} In \ogun{} the judge is accessed through the provider-neutral interface
+\code{JudgeClient}, analogous to \code{AiClient}. One implementation exists,
+\code{OpenAiJudgeClient}, which requests output that conforms to a \ac{JSON} schema and disables
+automatic retries. \Cref{fig:system:evaluation} shows the evaluation pipeline.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{0.95\linewidth}{!}{\input{figures/diagrams/evaluation-pipeline}}
+  \caption{Evaluation pipeline of the \ac{LLM} judge (evaluation branch).}
+  \label{fig:system:evaluation}
+\end{figure}
+
+An evaluation is only accepted for a completed course run whose evidence is complete. Before the
+judge is called, every stored hash (generated course, specification, each source snapshot) is
+recomputed and compared; if one does not match, the request is rejected instead of judging content
+whose basis cannot be proven. The judge prompt contains the rubric, the specification, the
+creator's configuration, the source text the generator received and the generated course. It
+deliberately contains no information about the strategy, provider or model that produced the
+course, so that the judge is blind to the experimental condition. The judge's answer is validated
+before it is stored: every dimension must have a score in range and a short rationale, and flags
+may only use the types defined by the rubric. An invalid answer fails the evaluation.
+
+\subsection{Comparison and Judge Agreement}
+
+The stored evaluations can be aggregated by strategy, generation model, judge and judge relation,
+that is whether the judge is the same model as the generator, from the same provider, or from a
+different provider. Per group the system reports the number of evaluations, mean, standard
+deviation, median, minimum, maximum and the distribution of scores. For pairs of judges that
+rated the same runs it reports the mean absolute and mean signed difference and the share of
+exact and $\pm 1$ agreement per dimension. Measures such as correlation coefficients, Cohen's
+kappa or significance tests are not computed by the system; they belong to the analysis in
+\cref{ch:method}. A data model for human ratings exists, but there is no interface yet to submit
+them.
+
+% =============================================================================
+\section{Experimental Infrastructure and Reproducibility}
+\label{sec:system:reproducibility}
+
+A generated text cannot be reproduced exactly when the model and its sampling are not under the
+experimenter's control. What \ogun{} provides instead is \textbf{\textit{traceability}}: for
+every run it records what the model received, so that a result can be checked against its exact
+inputs, and two runs can be shown to have received the same inputs.
+\Cref{fig:system:evidence} summarises the recorded evidence.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/diagrams/experiment-lifecycle}}
+  \caption{Evidence model of a run. Solid entities are implemented; the dashed
+           \code{Experiment} is designed but not implemented.}
+  \label{fig:system:evidence}
+\end{figure}
+
+\subsection{Run Evidence}
+
+Since 8 October 2026 (evaluation branch), every course run records the following evidence before
+the model is called:
+
+\begin{itemize}
+  \item \textbf{Source snapshots:} for each source, the exact text that was placed into the prompt,
+        its position and its usage status, together with a \ac{SHA} hash of that text. Snapshots
+        cannot be changed and are kept even when the source itself is deleted. A hash over the
+        whole set identifies the evidence of a run.
+  \item \textbf{Specification evidence:} the specification as used, stored as \ac{JSON} with its
+        hash. A \strategy{MULTI\_STAGE} run captures it once, so editing the course details during
+        a refinement does not change later rounds.
+  \item \textbf{Prompt template references:} for each template, its role, file path and the hash
+        of the template text as it was loaded.
+\end{itemize}
+
+The template hash closes a gap in the earlier design. The recorded prompt version (for example
+\code{basic-v1}) is a label taken from the configuration, while the template file is selected in
+the code; label and file can therefore diverge. The hash identifies the template that was really
+used. Runs created before 8 October 2026 carry none of this evidence and cannot be evaluated by
+the judge.
+
+\subsection{Comparing Runs}
+
+The administrative console lists all runs and compares groups of runs by strategy, provider,
+model or prompt version, with success rate, duration and token usage per group. A grouping of runs
+into a named \emph{experiment} with a research question and fixed conditions is designed but not
+implemented. Until it is, the runs that belong to one experiment have to be identified by their
+inputs and time of creation, which \cref{ch:method} must document. \placeholder{Decide whether
+\code{Experiment} (M-AI.4) is implemented before the experiments, or how runs are grouped
+otherwise.}
+
+% =============================================================================
+\section{Security and System Boundaries}
+\label{sec:system:security}
+
+\ogun{} has no authentication or authorisation at the time of writing: every endpoint is open to
+anyone who can reach the backend, and the only restriction is a cross-origin policy of the browser,
+which is not a security boundary. The system is operated locally for development and research.
+A target architecture exists on paper: an external identity provider (Keycloak) with OpenID
+Connect, the backend as a token-validating resource server that makes all authorisation decisions,
+and a separation of organisations and tenants for institutional customers. None of this is
+implemented.
+
+For the experiments this has two consequences. First, the system must not be exposed to a public
+network while it holds study data. Second, any data from real course creators, including source
+snapshots and refinement notes, must be handled according to the data-protection plan of the study,
+which is not yet in place. \placeholder{Link to the ethics and data plan once decided (see
+\code{planning/ethics-and-data-plan.md}).}
+
+% =============================================================================
+\section{Implementation Status and Limitations}
+\label{sec:system:status}
+
+\Cref{tab:system:status} summarises which parts of \ogun{} are implemented and where.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Implementation status of the components described in this chapter.}
+  \label{tab:system:status}
+  \small
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X l l}
+    \toprule
+    Component & Status & Branch \\
+    \midrule
+    Course domain, sources (text, \ac{PDF}, web page), versioning & implemented & \code{main} \\
+    \strategy{BASIC}, \strategy{STRUCTURED}, \strategy{MULTI\_STAGE} generation & implemented & \code{main} \\
+    Provider abstraction (Gemini, OpenAI), token accounting & implemented & \code{main} \\
+    Run history and operational comparison & implemented & \code{main} \\
+    Assessment generation & implemented & \code{main} \\
+    Run evidence (source, specification, template hashes) & implemented & evaluation \\
+    Rubric registry, \ac{LLM} judge, judge agreement & implemented, not run live & evaluation \\
+    Version checkpoints and restore & implemented & checkpoints \\
+    Human evaluation & partially (data model only) & evaluation \\
+    Strategy selection through one router & partially (\strategy{BASIC} only) & \code{main} \\
+    Research rubric & not created & -- \\
+    Experiment grouping & designed & -- \\
+    Monetary cost tracking & planned & -- \\
+    Publication workflow & planned & -- \\
+    Authentication, authorisation, tenants & designed & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The main limitations that affect this thesis are:
+
+\begin{itemize}
+  \item \textbf{Unmerged branches:} the evaluation subsystem and the run evidence are not yet part
+        of the merged code base.
+  \item \textbf{Untested judge:} the \ac{LLM} judge has not been called against a real model.
+  \item \textbf{Uncontrolled sampling:} generation uses provider defaults for temperature and
+        does not fix a seed; results vary between repeated runs.
+  \item \textbf{One provider per deployment:} generation models from different providers cannot be
+        compared within one running instance.
+  \item \textbf{Human edits in \strategy{MULTI\_STAGE}:} its final output mixes model and creator
+        contributions.
+  \item \textbf{No experiment grouping and no monetary cost} (see above).
+  \item \textbf{Evidence only for new runs:} runs from before 8 October 2026 cannot be evaluated.
+  \item \textbf{Judge budget:} the judge sees at most 200{,}000 characters of evidence, which can
+        cut very large source sets; the cut is recorded per evaluation.
+\end{itemize}
+
+\Cref{ch:method} builds on the components marked as implemented and states, for each research
+question, which of the open points have to be closed first.

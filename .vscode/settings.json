@@ -47,11 +47,11 @@
   // LTeX+: grammar and spell checking (thesis language: English, US spelling,
   // matching babel's `english`). Change to "en-GB" if British spelling is chosen.
   // ---------------------------------------------------------------------------
-  "ltex.language": "en-US",
+  "ltex.language": "en-GB",
   "ltex.enabled": ["latex", "markdown"],
   // Project words LTeX+ should not flag as spelling mistakes
   "ltex.dictionary": {
-    "en-US": [
+    "en-GB": [
       "Ogun", "Medivio", "Kollmann", "MiKTeX", "LTeX", "pdfLaTeX", "BibLaTeX", "biblatex",
       "Biber", "biber", "latexmk", "SyncTeX", "Zotero", "masterthesis-pdf", "MSc"
     ]

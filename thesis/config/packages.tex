@@ -11,6 +11,11 @@
 % ngerman is loaded only for the declaration (wording taken from the HHU template).
 % The last option is the main document language.
 \usepackage[ngerman, british]{babel}   % British spelling, hyphenation and date format
+% British academic date style without ordinal suffix: "4 November 2026"
+\addto\datebritish{\def\today{\number\day\space\ifcase\month\or
+  January\or February\or March\or April\or May\or June\or July\or
+  August\or September\or October\or November\or December\fi
+  \space\number\year}}
 \usepackage{csquotes}
 \usepackage{microtype}
 
@@ -31,6 +36,12 @@
   group-separator = {,},
   group-minimum-digits = 4,
 }
+
+% --- Diagrams ------------------------------------------------------------------------
+% Architecture diagrams are TikZ sources in figures/diagrams/ (version-controlled,
+% compiled with the thesis, no external export step).
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
 
 % --- Code, prompts, JSON ------------------------------------------------------------
 % Note: listings does not handle multi-byte UTF-8 in code blocks; keep prompt

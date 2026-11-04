@@ -8,6 +8,7 @@ Durable rules and working approaches for this thesis, for both the author and AI
 - Dates in British academic style without ordinal suffix: *4 November 2026*. `\today` is configured for this in `thesis/config/packages.tex`.
 - babel main language is `british`; LTeX+ checks with `en-GB` (`.vscode/settings.json`). Add project words to the `en-GB` dictionary there instead of ignoring warnings.
 - Do not "correct" LaTeX keywords (`\color`, `center`, `gray`, …), which are US spelling by definition.
+- Voice, tone and section patterns follow the author's Bachelor's thesis, as summarised in [writing-style.md](writing-style.md), including its list of BA habits not to copy (unsupported claims, metrics without runs).
 - The declaration of independent work (`frontmatter/declaration.tex`) stays **German** (verbatim HHU wording inside `otherlanguage{ngerman}`) until the examination office says otherwise.
 
 ## 2. Content & honesty
@@ -16,7 +17,8 @@ Durable rules and working approaches for this thesis, for both the author and AI
 - Literature matrix (`lit/literature-matrix.md`): fill a cell only with what the paper itself says; open cells stay `TODO`.
 - Not-yet-written text is marked with `\placeholder{...}` or `\todo{...}`, never with plausible-sounding filler.
 - Results in chapter 6 come only from scripts in `analysis/scripts/` run on real data; figures are generated into `thesis/figures/`, not drawn by hand.
-- Statements about Ogun must match the actual code/specs in the Ogun repos (see §4), not plans or memory.
+- Statements about Ogun must match the actual code/specs in the Ogun repos (see §4), not plans or memory. The evidence base is [ogun-audit.md](ogun-audit.md); distinguish implemented / partially implemented / designed / planned, and name the branch when a feature is not on `main`.
+- Ogun repositories are read-only from the thesis side: never modify, commit or push there.
 
 ## 3. LaTeX conventions
 

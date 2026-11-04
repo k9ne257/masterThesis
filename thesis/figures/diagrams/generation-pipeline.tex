@@ -1,0 +1,47 @@
+% Course generation pipeline shared by BASIC and STRUCTURED (one AI call).
+% MULTI_STAGE: round 1 = these steps up to 6; refinement rounds repeat 3, 5, 6;
+% step 7 happens once, at finalisation (see text).
+% Evidence: BasicGenerationExecutor, StructuredGenerationExecutor, GenerationService.
+\begin{tikzpicture}[
+  font=\small,
+  stage/.style={draw, rounded corners=2pt, align=center, minimum width=34mm, minimum height=9mm, fill=white},
+  data/.style={draw, align=center, minimum width=30mm, minimum height=8mm, fill=gray!12, font=\footnotesize},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  rec/.style={-{Stealth[length=1.6mm]}, gray},
+  node distance=5mm and 10mm,
+]
+  \node[data] (spec) {Course specification\\+ creator configuration};
+  \node[data, right=of spec] (src) {Sources (READY)\\TEXT \textbar{} PDF \textbar{} URL};
+
+  \node[stage, below=8mm of $(spec)!0.5!(src)$] (s1) {1\quad Capture specification};
+  \node[stage, below=of s1] (s2) {2\quad Build source context\\\footnotesize budget 250{,}000 characters};
+  \node[stage, below=of s2] (s3) {3\quad Build prompt\\\footnotesize strategy-specific template};
+  \node[stage, below=of s3] (s4) {4\quad Record run input\\\footnotesize source snapshots + SHA-256};
+  \node[stage, below=of s4] (s5) {5\quad \code{AiClient.generate}\\\footnotesize one provider call};
+  \node[stage, below=of s5] (s6) {6\quad Validate output\\\footnotesize structure, size, citations};
+  \node[stage, below=of s6] (s7) {7\quad Persist \code{CourseVersion}};
+
+  \foreach \a/\b in {s1/s2, s2/s3, s3/s4, s4/s5, s5/s6, s6/s7} \draw[arr] (\a) -- (\b);
+  \draw[arr] (spec) -- (s1);
+  \draw[arr] (src.south) |- (s2.east);
+
+  \node[data, right=22mm of s4, minimum height=52mm, minimum width=34mm, align=left, anchor=west] (run) {%
+    \textbf{GenerationRun}\\[2pt]
+    strategy, status, stages\\
+    provider, model\\
+    prompt version\\
+    prompt template hashes\\
+    specification hash\\
+    source evidence hash\\
+    input / output snapshot\\
+    input / output / total tokens\\
+    start / end timestamps\\
+    error code};
+  % Recording "bus": every recording step writes to the run record.
+  \coordinate (bus) at ($(run.west)+(-8mm,0)$);
+  \draw[gray] (s1.east -| bus) -- (s7.east -| bus);
+  \foreach \s in {s1, s3, s4, s5, s7} \draw[gray] (\s.east) -- (\s.east -| bus);
+  \draw[rec] (bus) -- (run.west);
+
+  \node[font=\footnotesize, text=red!60!black, left=3mm of s6, align=right] {invalid $\Rightarrow$ run \code{FAILED},\\no version created};
+\end{tikzpicture}

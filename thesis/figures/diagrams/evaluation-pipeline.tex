@@ -1,0 +1,36 @@
+% LLM-judge evaluation pipeline (feature/ogun-ai only, M-AI.3).
+% Evidence: EvaluationService, EvaluationEvidenceLoader, JudgePromptBuilder,
+% OpenAiJudgeClient, JudgeOutputValidator, EvaluationComparisonService.
+\begin{tikzpicture}[
+  font=\small,
+  stage/.style={draw, rounded corners=2pt, align=center, minimum width=36mm, minimum height=9mm, fill=white},
+  data/.style={draw, align=center, minimum width=30mm, minimum height=8mm, fill=gray!12, font=\footnotesize},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  fail/.style={-{Stealth[length=1.6mm]}, red!60!black},
+  node distance=5mm and 9mm,
+]
+  \node[data] (run) {COMPLETED course run\\+ run evidence};
+  \node[data, right=of run] (rubric) {Rubric (key, version)\\hash-checked at start-up};
+
+  \node[stage, below=8mm of run] (e1) {1\quad Check eligibility\\\footnotesize rubric, judge configured};
+  \node[stage, below=of e1] (e2) {2\quad Load and re-verify\\\footnotesize all evidence hashes};
+  \node[stage, below=of e2] (e3) {3\quad Build judge prompt\\\footnotesize blind to strategy and model};
+  \node[stage, below=of e3] (e4) {4\quad \code{JudgeClient.judge}\\\footnotesize JSON schema output};
+  \node[stage, below=of e4] (e5) {5\quad Validate judge output};
+  \node[stage, below=of e5] (e6) {6\quad Persist evaluation\\\footnotesize scores + weighted overall};
+
+  \foreach \a/\b in {e1/e2, e2/e3, e3/e4, e4/e5, e5/e6} \draw[arr] (\a) -- (\b);
+  \draw[arr] (run) -- (e1);
+  \draw[arr] (rubric.south) |- (e3.east);
+
+  \node[data, right=24mm of e6, align=left, anchor=west] (store) {%
+    \textbf{GenerationEvaluation}\\ judge provider, model, settings,\\ prompt version + hash, rubric hash,\\ pinned evidence hashes, tokens\\[2pt]
+    \textbf{EvaluationScore} (per dimension)};
+  \draw[arr] (e6) -- (store);
+
+  \node[stage, above=10mm of store] (cmp) {Comparison and agreement\\\footnotesize mean, sd, median, distribution;\\\footnotesize judge-pair $|\Delta|$, exact / $\pm1$ rates};
+  \draw[arr] (store) -- (cmp);
+
+  \node[font=\footnotesize, text=red!60!black, right=3mm of e2, align=left] (rej) {hash mismatch $\Rightarrow$ rejected\\(\code{EVIDENCE\_INTEGRITY\_FAILED})};
+  \node[font=\footnotesize, text=red!60!black, right=3mm of e5, align=left] {invalid $\Rightarrow$ evaluation \code{FAILED}};
+\end{tikzpicture}

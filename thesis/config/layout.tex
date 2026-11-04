@@ -35,3 +35,7 @@
 \setcapindent{0pt}
 \addtokomafont{caption}{\small}
 \addtokomafont{captionlabel}{\bfseries}
+
+% Allow a little extra inter-word stretch so long identifiers in \code{} do not
+% overflow the line (avoids overfull boxes without manual line breaks).
+\setlength{\emergencystretch}{2em}

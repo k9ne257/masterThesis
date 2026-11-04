@@ -1,0 +1,47 @@
+% Ogun system architecture (as audited, feature/ogun-ai @ c25b368).
+% Evidence: ai/ogun-audit.md. Dashed = designed, not implemented.
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, inner sep=4pt, fill=white},
+  pkg/.style={box, minimum width=22mm, font=\footnotesize},
+  ext/.style={box, fill=gray!12},
+  planned/.style={box, dashed, text=gray},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  darr/.style={arr, dashed, gray},
+]
+  % Frontend
+  \node[box, minimum width=110mm] (fe) {\textbf{Ogun Frontend} \quad Next.js 16, React 19, TypeScript, Tailwind CSS\\
+    \footnotesize course workspace \textperiodcentered{} Ogun AI console (runs, comparison, evaluations)};
+
+  % Backend packages
+  \node[pkg, below=14mm of fe.south west, anchor=north west, xshift=3mm] (course) {\code{course}};
+  \node[pkg, right=2mm of course] (source) {\code{source}};
+  \node[pkg, right=2mm of source] (generation) {\code{generation}};
+  \node[pkg, right=2mm of generation] (evaluation) {\code{evaluation}\\[-1pt]\tiny\itshape feature/ogun-ai};
+  \node[pkg, below=2mm of course] (assessment) {\code{assessment}};
+  \node[pkg, right=2mm of assessment] (shared) {\code{shared}\\[-1pt]\tiny storage, extraction};
+  \node[pkg, right=2mm of shared] (provider) {\code{AiClient}};
+  \node[pkg, right=2mm of provider] (judge) {\code{JudgeClient}};
+
+  \begin{scope}[on background layer]
+    \node[draw, rounded corners=3pt, fill=blue!4, fit=(course)(judge)(assessment), inner sep=4mm, inner ysep=4mm,
+          yshift=2mm, minimum height=26mm] (be) {};
+    \node[anchor=north west, font=\footnotesize, inner sep=2pt] at ($(be.north west)+(1mm,-0.5mm)$)
+          {\textbf{Ogun Backend} \quad Spring Boot 4, Java 21, modular monolith};
+  \end{scope}
+
+  \draw[arr] (fe.south) -- node[right, font=\footnotesize] {REST / JSON} (fe.south |- be.north);
+
+  % Infrastructure
+  \node[ext, below=12mm of be.south west, anchor=north west] (db) {MySQL 8.4\\\footnotesize JPA / Hibernate};
+  \node[ext, right=6mm of db] (minio) {MinIO\\\footnotesize S3 API, source files};
+  \node[ext, right=6mm of minio] (llm) {Gemini \textbar{} OpenAI\\\footnotesize via Spring AI 2.0};
+  \node[ext, right=6mm of llm] (judgellm) {OpenAI\\\footnotesize LLM judge};
+  \node[planned, right=6mm of judgellm] (kc) {Keycloak\\\footnotesize M-SEC, designed};
+
+  \draw[arr] (be.south -| db) -- (db);
+  \draw[arr] (shared.south) |- ++(0,-5mm) -| (minio.north);
+  \draw[arr] (provider.south) -- (provider.south |- llm.north);
+  \draw[arr] (judge.south) -- (judge.south |- judgellm.north);
+  \draw[darr] (be.east) -| (kc.north);
+\end{tikzpicture}
