@@ -1,29 +1,310 @@
 % !TEX root = ../main.tex
+% -----------------------------------------------------------------------------
+% Chapter 3 -- first draft (2026-11-04). Evidence base:
+% planning/research/hitl-related-work-matrix.md (6 papers read in full,
+% 5 sources at abstract level). Not a systematic review; extend with the
+% literature matrix (lit/literature-matrix.md) before finalising.
+% Style: ai/writing-style.md. Citations: bibliography/manual.bib (interim).
+% -----------------------------------------------------------------------------
 \chapter{Related Work}
 \label{ch:related}
 
+This chapter reviews research on generative \ac{AI} systems that support teachers in authoring
+educational content. It first gives an overview of the generation tasks that have been
+addressed (\cref{sec:related:content-generation}) and of the architectures of teacher-focused
+systems (\cref{sec:related:teacher-systems}). Because the involvement of the teacher during
+generation is central to this thesis, \cref{sec:related:hitl} examines human-in-the-loop
+interaction and human--\ac{AI} co-authoring in more detail, and \cref{sec:related:evaluation}
+reviews how generated content has been evaluated. \Cref{sec:related:comparison} compares the
+analysed systems, and \cref{sec:related:gap} derives the research gap this thesis addresses.
+
+The chapter is based on a focused analysis, not on a systematic review. Six publications were
+read in full and analysed along the dimensions introduced in \cref{sec:related:hitl}; five
+further sources were checked at the level of their abstracts and are marked as such where they
+are used. The conclusions of this chapter are therefore bounded by this sample.
+\placeholder{Extend the sample with the literature matrix (20--30 papers) and re-check
+\cref{sec:related:gap} afterwards.}
+
+% =============================================================================
 \section{AI-Assisted Educational Content Generation}
-\label{sec:related:ai-assisted-educational-content-generation}
+\label{sec:related:content-generation}
 
-\placeholder{Systems and studies that generate lessons, courses, worksheets or assessments.}
+\Acp{LLM} have been applied to a range of authoring tasks that teachers otherwise perform by
+hand. The systems analysed in this chapter generate lesson plans
+\autocite{dennison2026shiksha,fan2024lessonplanner}, lesson materials consisting of
+explanations, programming exercises and quizzes \autocite{yasir2026lessonbuilder}, personalised
+worksheets \autocite{gonnermannmuller2026facet} and assessments \autocite{cui2026ripplet}.
+Several of them also generate intermediate artefacts, such as learning objectives or a lesson
+plan, from which the final material is derived \autocite{dennison2026shiksha,yasir2026lessonbuilder}.
 
-\section{Teacher-Oriented AI Systems}
-\label{sec:related:teacher-oriented-ai-systems}
+A systematic review of 28 empirical studies on teacher--\ac{AI} co-design of learning tasks
+published between 2015 and 2025 found that generative \ac{AI} was used predominantly for lesson
+planning, prompt generation and creative ideation \autocite{wang2026reimagining}. The same review
+reports that \ac{AI} most often acted as an assistant or draft generator, whose output the teacher
+then reviews, adapts and refines.
 
-\placeholder{Teacher-AI co-design and collaboration studies, including the systematic review by Wang et al. (add citation via Zotero).}
+Two approaches to grounding generated content in authoritative material appear in the analysed
+systems. Shiksha Copilot ingests the state textbooks of four subjects and retrieves relevant
+passages during generation (\ac{RAG}) \autocite{dennison2026shiksha}; LessonBuilder retrieves
+passages from documents that a teacher imports \autocite{yasir2026lessonbuilder}. In both cases the
+grounding material is selected by the system designers or by the teacher, not by the model.
 
-\section{Existing Research Systems}
-\label{sec:related:existing-research-systems}
+% =============================================================================
+\section{Teacher-Focused Generative AI Systems}
+\label{sec:related:teacher-systems}
 
-\placeholder{Review Shiksha Copilot, FACET and LessonBuilder in detail (add citations via Zotero; do not cite before the .bib entries exist).}
+This section describes the architectures of the three systems that were analysed in most detail.
+All three are presented by their authors as teacher-facing, but they differ in how the work is
+divided between components and between the system and the teacher.
 
-\section{Comparative Analysis}
-\label{sec:related:comparative-analysis}
+\textbf{LessonBuilder} \autocite{yasir2026lessonbuilder} is a lesson-authoring system for
+secondary computing teachers. It uses separately invoked, role-specialised \ac{LLM} calls: a
+\emph{Planner} proposes a structured lesson plan, a \emph{Generator} produces learning, practice
+and quiz items from it, and an optional \emph{Quality Reviewer} comments on the materials against
+teacher-selected criteria. A deterministic orchestration layer invokes these agents only in
+response to teacher actions; the agents neither select the next step nor communicate with each
+other. The authors report the model and the generation parameters per agent (for example a
+temperature of 0.2 for the Planner and 0.4 for the Generator).
 
-\placeholder{Comparison table built from the literature matrix (lit/literature-matrix.md).}
+\textbf{Shiksha Copilot} \autocite{dennison2026shiksha} was deployed in government schools in
+Karnataka, India. Its orchestration layer combines a retrieval agent, a lesson-plan generation
+agent following the 5E instructional model, a question-generation agent, two chat agents, a
+fine-tuned translation model and a validation agent. Deployment was organised in two phases:
+\emph{curators} co-created base lesson plans with the system, and teachers then customised these
+curated plans for their own classrooms.
 
-\section{Identified Research Gap}
-\label{sec:related:identified-research-gap}
+\textbf{FACET} \autocite{gonnermannmuller2026facet} generates personalised mathematics worksheets
+with three kinds of agents: learner agents simulate students with different proficiency and
+motivation, a teacher agent adapts the material to these profiles according to didactical
+directives, and an evaluator agent scores the result against four criteria. The pipeline runs
+sequentially. The authors report that they tested several iterative refinement schemes between the
+agents but that additional iterations did not improve the results.
 
-\placeholder{The gap this thesis addresses, derived from the comparison.}
+Across these systems, the architectural trend is to decompose generation into several
+specialised model calls with structured intermediate outputs instead of a single prompt. They
+differ, however, in whether the teacher acts between these calls (LessonBuilder, Shiksha Copilot)
+or mainly before and after the pipeline (FACET).
 
+% =============================================================================
+\section{Human-in-the-Loop and Human--AI Co-Authoring}
+\label{sec:related:hitl}
+
+\subsection{Concepts}
+
+In machine learning, \textbf{\textit{human-in-the-loop}} denotes approaches in which humans take
+part in the learning or decision process instead of leaving it entirely to the algorithm; the
+approaches differ in how much control lies with the human and how much with the system
+\autocite{mosqueirarey2023hitl}. A related concept from human--computer interaction is
+\textbf{\textit{mixed-initiative}} interaction, in which the user and an intelligent system both
+contribute to a task and the design question is when the system should act on its own and when
+it should defer to the user \autocite{horvitz1999mixed}. In the analysed literature on teacher
+support, these ideas appear as questions of \emph{agency} (whether teachers can steer the
+\ac{AI}), \emph{transparency} (whether intermediate outputs can be inspected) and \emph{authority}
+(who has the final say over the material) \autocite{yasir2026lessonbuilder}.
+
+\subsection{An Analytical Framework for This Thesis}
+
+The term \enquote{human-in-the-loop} is used broadly, and a system that lets a teacher type a
+prompt is not necessarily one in which the teacher shapes the result. To compare systems more
+precisely, this thesis distinguishes six dimensions of human involvement. They are an analytical
+framework developed for this thesis, informed by the concepts above, and not an established
+taxonomy; the dimensions can overlap.
+
+\begin{itemize}
+  \item \textbf{Human-initiated generation:} the teacher provides goals, a prompt or source
+        material. Every generator requires this, so it is not on its own evidence of a
+        human-in-the-loop workflow.
+  \item \textbf{Human review:} the teacher inspects generated content and accepts or rejects it.
+  \item \textbf{Human editing:} the teacher changes generated content by hand.
+  \item \textbf{Human-guided regeneration:} the teacher's feedback or edits are passed to a further
+        model call that produces a revised version.
+  \item \textbf{Iterative co-authoring:} review, editing and regeneration are repeated over several
+        cycles on the same artefact.
+  \item \textbf{Human evaluation:} teachers or experts rate the generated content. This can take
+        place without any influence on the generation and is therefore kept separate from the
+        other dimensions.
+\end{itemize}
+
+Two properties are added for the comparison in \cref{sec:related:comparison}:
+\emph{traceability}, meaning whether human and \ac{AI} contributions to an artefact can be told
+apart afterwards, and \emph{evaluation of human intervention}, meaning whether the effect of the
+teacher's involvement has been studied empirically.
+
+\subsection{Human Involvement in the Analysed Systems}
+
+LessonBuilder places the teacher between each pair of steps. Teachers inspect and revise the
+proposed plan before materials are generated, edit individual items, and decide whether to apply
+the Quality Reviewer's suggestions; if they do, the suggestions are combined into one revision
+instruction and the Generator is invoked again \autocite{yasir2026lessonbuilder}. In the authors'
+think-aloud study, examining the generated materials led teachers to clarify and refine their
+own intentions, so that authoring became \enquote{an ongoing negotiation between what teachers
+intended and what the AI produced} \autocite[1]{yasir2026lessonbuilder}.
+
+Shiksha Copilot distributes human involvement across roles. Curators reviewed and augmented
+\ac{AI}-generated learning objectives, rated and revised every content block of the generated
+lesson plans, and reviewed the translations. Teachers could customise curated plans manually, and
+a subset of teachers (\enquote{power users}) could also apply \ac{AI}-driven edits; the feature
+list additionally names \ac{AI}-based regeneration of lesson plans after a change of learning
+objectives or with teacher feedback, without reporting how often it was used
+\autocite{dennison2026shiksha}. The system retained both the original \ac{AI}-generated
+and the edited version of each plan, which allowed the authors to quantify edits per content
+block.
+
+For FACET, the paper describes teachers defining learner personas and didactical directives
+before generation; editing or regeneration by teachers is not reported
+\autocite{gonnermannmuller2026facet}. Teachers took part in the study as evaluators of finished
+worksheets.
+
+Further systems that the analysed papers cite, or that were checked at abstract level, are built
+explicitly around iterative refinement. Ripplet lets teachers edit an entire assessment question
+or a part of it either by hand or by prompting a model, and derives reusable commands from these
+edits \autocite{cui2026ripplet}. LessonPlanner supports the interactive construction of lesson
+plans structured by an instructional model \autocite{fan2024lessonplanner}, and SimStep describes
+itself as human-in-the-loop authoring of educational simulations \autocite{kaputa2026simstep}.
+These three were not read in full and are not classified in detail.
+
+\subsection{Whether Teachers Use the Loop}
+
+Offering a loop does not mean that teachers use it. In interaction logs of 60 teachers planning
+lessons with a general-purpose chatbot, task delegation was the dominant interaction pattern
+(54.8\,\% of coded teacher turns), while negotiation and coordination, which includes giving
+feedback and requesting revisions, accounted for 17.0\,\% \autocite{velander2026beyond}. In a
+randomised experiment with 78 pre-service teachers, a scaffolded expert bot led to longer
+interactions and more self-generated prompts than ChatGPT, but participants in that condition
+often agreed with the bot's output instead of giving meaningful feedback
+\autocite{krushinskaia2026agency}. For \ac{AI}-generated feedback on student work, teachers
+accepted about 80\,\% of the instances unchanged \autocite{borchers2026revisions}. Together, these
+studies indicate that the presence of human-in-the-loop functions and the extent of actual human
+intervention have to be measured separately.
+
+% =============================================================================
+\section{Evaluation of Generated Educational Content}
+\label{sec:related:evaluation}
+
+The analysed studies evaluate generated content in four ways.
+
+\begin{itemize}
+  \item \textbf{Ratings by practitioners during use:} Shiksha Copilot's curators rated every
+        content block; of 7{,}744 English blocks, 96.13\,\% were rated suitable for classroom use
+        \autocite{dennison2026shiksha}. These ratings were given by the same people who curated
+        the content and were not blinded.
+  \item \textbf{Expert ratings in a study:} FACET's worksheets were rated by five in-service
+        teachers on four criteria \autocite{gonnermannmuller2026facet}; LessonPlanner compared
+        lesson plans produced with the system and with a ChatGPT baseline in a within-subjects
+        study with twelve participants \autocite{fan2024lessonplanner}.
+  \item \textbf{Automated evaluation by an \ac{LLM}:} FACET's evaluator agent scored each worksheet
+        ten times, and the authors report these scores next to the teachers' ratings without an
+        agreement statistic \autocite{gonnermannmuller2026facet}. LessonBuilder's Quality Reviewer
+        is explicitly advisory and not intended as independent verification
+        \autocite{yasir2026lessonbuilder}.
+  \item \textbf{Qualitative judgement of classroom readiness:} in the LessonBuilder study,
+        teachers judged readiness during authoring, not through later classroom use
+        \autocite{yasir2026lessonbuilder}.
+\end{itemize}
+
+Using an \ac{LLM} to rate model output, known as \textbf{\textit{LLM-as-a-judge}}, has been
+studied in general-purpose settings. Strong judges were found to agree with human preferences at
+a level comparable to the agreement between humans, but they exhibit position, verbosity and
+self-enhancement biases \autocite{zheng2023judging}. Whether these findings carry over to
+pedagogical criteria such as alignment with learning objectives or appropriateness for a target
+group cannot be concluded from the analysed educational studies, since none of them reports an
+agreement statistic between \ac{LLM} and human ratings.
+\citeneeded{studies of LLM-judge agreement with teachers on educational content (screen arXiv
+2504.12732, 2602.13243, 2403.02795)}
+
+A further limitation concerns what is evaluated. Most evaluations rate the generated artefact as
+it leaves the model; the human review step that follows in practice is not part of the
+measurement. Borchers et al.\ make this point explicitly for \ac{AI}-generated feedback
+\autocite{borchers2026revisions}. Where human edits were recorded, as in Shiksha Copilot, they were
+counted and categorised, but the quality of the edited and the original version was not compared
+by independent raters \autocite{dennison2026shiksha}.
+
+% =============================================================================
+\section{Comparative Analysis of Existing Systems}
+\label{sec:related:comparison}
+
+\Cref{tab:related:hitl} compares the analysed publications along the dimensions of
+\cref{sec:related:hitl}. A cell records what the publication shows, not what the system may
+contain: \enquote{not reported} does not mean that a function is absent. The complete matrix,
+including the evidence for every cell, is kept in the working document
+\code{planning/research/hitl-related-work-matrix.md}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Human involvement in the analysed publications. Dem = demonstrated in the reported
+    study; Des = described but not shown in use; NR = not reported; Abs = explicitly absent or
+    rejected by the authors; Unc = unclear; -- = not applicable (study of a general chatbot or a
+    review). Ogun is listed separately: its entries come from the code audit in
+    \cref{ch:system}, not from a publication.}
+  \label{tab:related:hitl}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X c c c c c >{\raggedright\arraybackslash}p{3.4cm}}
+    \toprule
+    Publication & Review & Edit & Regen. & Iter. & Trace. & Evaluation of human intervention \\
+    \midrule
+    LessonBuilder \autocite{yasir2026lessonbuilder} & Dem & Dem & Dem & Dem & Unc & qualitative, $n=8$ \\
+    Shiksha Copilot \autocite{dennison2026shiksha} & Dem & Dem & Des & Des & Dem & edit counts, ratings, surveys \\
+    FACET \autocite{gonnermannmuller2026facet} & NR & NR & Abs\textsuperscript{a} & NR & NR & -- (human evaluation only) \\
+    Velander \autocite{velander2026beyond} & -- & -- & Dem\textsuperscript{b} & Dem\textsuperscript{b} & -- & interaction patterns \\
+    Krushinskaia et al.\ \autocite{krushinskaia2026agency} & -- & -- & -- & Dem & -- & agency, randomised \\
+    \midrule
+    \multicolumn{7}{l}{\textit{Research system of this thesis (implementation, not evaluated)}} \\
+    \ogun{} (\cref{sec:system:hitl}) & Impl. & Impl. & Impl. & Impl. & Impl.\textsuperscript{c} & not yet studied \\
+    \bottomrule
+  \end{tabularx}
+
+  \raggedright\footnotesize
+  \textsuperscript{a} Automated refinement iterations between agents were tested and dropped;
+  teacher-driven regeneration is not reported.
+  \textsuperscript{b} Possible in a chat, but observed in a minority of turns.
+  \textsuperscript{c} Within the refinement workflow only; see \cref{sec:system:hitl}.
+\end{table}
+
+Three observations follow from the comparison. First, the dedicated authoring systems
+LessonBuilder and Shiksha Copilot, as well as Ripplet and LessonPlanner at the level of their
+abstracts, support review, editing and model-based revision; iterative human involvement is
+therefore not a missing capability in this field. Second, the effect of that involvement has been
+studied mainly through qualitative observation, self-reported ratings and counts of edits. Third,
+only Shiksha Copilot reports that original and edited versions were stored side by side; for the
+other systems it is not reported whether human and \ac{AI} contributions can be separated.
+
+% =============================================================================
+\section{Research Gap and Thesis Positioning}
+\label{sec:related:gap}
+
+Two kinds of gap have to be distinguished. A \textbf{\textit{capability gap}} would mean that
+existing systems lack structured, iterative human refinement. The analysed evidence does not
+support this: several systems implement it, and the review by Wang et al.\ shows that
+co-designing modes, although less frequent than assistant modes, are present in the literature
+\autocite{wang2026reimagining}. This thesis therefore does not claim that \ogun{} is the first or
+the only system to support human-in-the-loop authoring.
+
+An \textbf{\textit{evaluation gap}} would mean that systems support human intervention but that its
+effects are not adequately measured. The analysed evidence supports a qualified version of this
+gap:
+
+\begin{itemize}
+  \item The effect of teacher refinement on the quality of the \emph{same} generated artefact has
+        rarely been measured with independent, blinded raters. Existing studies observe the
+        process qualitatively \autocite{yasir2026lessonbuilder}, count and categorise edits
+        \autocite{dennison2026shiksha,borchers2026revisions}, or compare whole systems or
+        interfaces with a baseline \autocite{fan2024lessonplanner,krushinskaia2026agency}.
+  \item Automated generation and human-refined output of the same inputs are seldom compared
+        under controlled conditions, so the contribution of the generation strategy and the
+        contribution of the human cannot be separated.
+  \item The agreement between \ac{LLM}-based and human judgements of educational content is
+        reported descriptively at most \autocite{gonnermannmuller2026facet}, and not at all for
+        human-refined content.
+\end{itemize}
+
+These statements rest on six publications read in full and five checked at abstract level; a
+broader search may find studies that close parts of this gap. Within these limits, the thesis
+positions itself as follows. \ogun{} is used as a research instrument in which automated
+generation strategies and an iterative refinement workflow operate on identical, recorded inputs
+(\cref{ch:system}). This makes it possible to compare automated strategies with each other, to
+compare a course before and after human refinement, and to examine how far an \ac{LLM} judge agrees
+with human raters on both. The contribution sought is therefore empirical and methodological, not a
+new interaction capability. \placeholder{Link to the research questions in
+\cref{sec:intro:research-questions} once they are approved (proposal in
+\code{planning/research/hitl-experimental-design.md}).}
