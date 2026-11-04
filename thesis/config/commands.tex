@@ -1,0 +1,24 @@
+% =============================================================================
+%  Custom commands. Keep this short; add commands only when used repeatedly.
+% =============================================================================
+
+% --- Mathematics ----------------------------------------------------------------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\DeclareMathOperator{\E}{\mathbb{E}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}
+
+% --- Project-specific names --------------------------------------------------------
+\newcommand{\ogun}{\textsc{Ogun}}
+% Generation strategies, e.g. \strategy{BASIC}, \strategy{STRUCTURED}, \strategy{MULTI\_STAGE}
+\newcommand{\strategy}[1]{\texttt{#1}}
+% Code identifiers (classes, fields, endpoints) in running text
+\newcommand{\code}[1]{\texttt{#1}}
+
+% --- Drafting -------------------------------------------------------------------
+% Placeholder for text still to be written (inline TODO box)
+\newcommand{\placeholder}[1]{\todo{#1}}

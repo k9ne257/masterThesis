@@ -1,0 +1,88 @@
+% =============================================================================
+%  Packages. Load order matters:
+%  fonts/language -> math -> graphics/tables -> utilities -> biblatex
+%  -> hyperref -> cleveref (last) -> acro
+% =============================================================================
+
+% --- Encoding, fonts, language -----------------------------------------------
+% UTF-8 is the default input encoding since LaTeX 2018; no inputenc needed.
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+% ngerman is loaded only for the declaration (wording taken from the HHU template).
+% The last option is the main document language.
+\usepackage[ngerman, english]{babel}
+\usepackage{csquotes}
+\usepackage{microtype}
+
+% --- Mathematics ----------------------------------------------------------------
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+
+% --- Graphics, colour, tables -----------------------------------------------------
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{siunitx}
+\sisetup{
+  group-separator = {,},
+  group-minimum-digits = 4,
+}
+
+% --- Code, prompts, JSON ------------------------------------------------------------
+% Note: listings does not handle multi-byte UTF-8 in code blocks; keep prompt
+% excerpts ASCII or add `literate` replacements when needed.
+\usepackage{listings}
+\lstdefinelanguage{json}{
+  morestring=[b]",
+  stringstyle=\color{teal!70!black},
+  literate={:}{{\textcolor{gray}{:}}}1 {,}{{\textcolor{gray}{,}}}1,
+}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  rulecolor=\color{gray!50},
+  showstringspaces=false,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+}
+\lstdefinestyle{prompt}{
+  numbers=none,
+  backgroundcolor=\color{gray!8},
+}
+
+% --- Drafting -------------------------------------------------------------------------
+% Add `disable` to the options to hide all TODO notes in the final version.
+\usepackage[colorinlistoftodos, textsize=footnotesize]{todonotes}
+\setuptodonotes{inline}
+
+% --- Bibliography -----------------------------------------------------------------------
+% Switch citation style here only, e.g. style=authoryear or style=apa.
+\usepackage[
+  backend=biber,
+  style=numeric-comp,
+  sorting=none,        % order of first citation
+  maxbibnames=10,
+  giveninits=true,
+  url=true,
+  doi=true,
+  eprint=true,
+]{biblatex}
+\addbibresource{bibliography/references.bib}
+
+% --- Hyperlinks and cross-references (load late) -----------------------------------------
+\usepackage[hidelinks, pdfusetitle]{hyperref}
+\usepackage{bookmark}
+\usepackage[capitalise, noabbrev]{cleveref}
+
+% --- Abbreviations -----------------------------------------------------------------------
+\usepackage{acro}
+\acsetup{
+  make-links = true,
+  list/display = all,   % switch to `used` once the text is written
+}

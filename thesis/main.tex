@@ -1,0 +1,62 @@
+% =============================================================================
+%  MSc Thesis (Computer Science), Heinrich Heine University Düsseldorf
+%  Root document. Keep this file minimal: configuration lives in config/,
+%  content in frontmatter/, chapters/ and appendix/.
+%
+%  Build (from thesis/):   latexmk -pdf main.tex      -> build/main.pdf
+% =============================================================================
+\documentclass[
+  a4paper,
+  12pt,
+  oneside,            % as in the original template (report default); switch to twoside for print
+  titlepage,
+  listof=totoc,       % list of figures/tables appear in the table of contents
+  bibliography=totoc,
+  numbers=noendperiod,
+]{scrreprt}
+
+\input{config/packages}
+\input{config/layout}
+\input{config/metadata}
+\input{config/commands}
+\input{glossary}
+
+% Uncomment to compile only selected chapters while writing:
+% \includeonly{chapters/01-introduction}
+
+\begin{document}
+
+% --- Preliminary pages (Roman numbering) -------------------------------------
+\pagenumbering{roman}
+\input{frontmatter/titlepage}
+\input{frontmatter/abstract}
+\input{frontmatter/acknowledgements}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\addchap{List of Abbreviations}
+\printacronyms[heading=none]
+
+% --- Main body (Arabic numbering) ---------------------------------------------
+\cleardoublepage
+\pagenumbering{arabic}
+
+\include{chapters/01-introduction}
+\include{chapters/02-background}
+\include{chapters/03-related-work}
+\include{chapters/04-system-design}
+\include{chapters/05-methodology}
+\include{chapters/06-results}
+\include{chapters/07-discussion}
+\include{chapters/08-conclusion}
+
+% --- Back matter ---------------------------------------------------------------
+\printbibliography[heading=bibintoc, title={Bibliography}]
+
+\input{appendix/appendix}
+
+% The original HHU template places the declaration last, after the bibliography.
+\input{frontmatter/declaration}
+
+\end{document}

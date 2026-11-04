@@ -1,0 +1,37 @@
+% =============================================================================
+%  Page layout.
+%  The original HHU template (templates/Latexvorlage_MA_Arbeit.tex) only fixes
+%  a4paper, 12pt and a separate title page; it sets no margins, spacing or
+%  header rules. No HHU computer-science formatting rules are known yet, so the
+%  values below are KOMA-Script defaults. Confirm with the supervisor before
+%  changing them to fixed values.
+% =============================================================================
+
+% --- Type area / margins -------------------------------------------------------------
+% KOMA computes margins from DIV. BCOR = binding correction for a printed copy.
+\KOMAoptions{
+  DIV=calc,
+  BCOR=0mm,          % TODO: e.g. 8mm if the thesis is printed and bound
+}
+\recalctypearea
+
+% --- Line spacing -----------------------------------------------------------------
+% The template uses single spacing. For 1.5 spacing use \onehalfspacing.
+\usepackage{setspace}
+\singlespacing
+
+% --- Paragraphs -----------------------------------------------------------------
+% Indented paragraphs (KOMA default). Alternative: \KOMAoptions{parskip=half}
+\KOMAoptions{parskip=false}
+
+% --- Headers and footers -----------------------------------------------------------
+\usepackage[automark, headsepline]{scrlayer-scrpage}
+\clearpairofpagestyles
+\ihead{\leftmark}
+\ohead{\pagemark}
+\pagestyle{scrheadings}
+
+% --- Captions --------------------------------------------------------------------
+\setcapindent{0pt}
+\addtokomafont{caption}{\small}
+\addtokomafont{captionlabel}{\bfseries}

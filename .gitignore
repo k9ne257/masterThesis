@@ -1,0 +1,55 @@
+# --- LaTeX build output ------------------------------------------------------
+thesis/build/
+# Intermediate files, in case something is compiled outside thesis/build/
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.tdo
+*.lol
+*.xdv
+# Generated PDFs only inside thesis/ (literature PDFs elsewhere stay tracked)
+thesis/*.pdf
+
+# --- Editors -----------------------------------------------------------------
+# .vscode/settings.json and .vscode/extensions.json are tracked on purpose.
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
+
+# --- OS ------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Python --------------------------------------------------------------------
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# --- Secrets -------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# --- Research data ---------------------------------------------------------------
+# Data is NOT ignored by default. Only the explicitly private folder is excluded
+# (participant data, personal data, raw exports that must not leave this machine).
+# See analysis/data/README.md for the data policy.
+analysis/data/private/

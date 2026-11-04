@@ -1,0 +1,66 @@
+{
+  // ---------------------------------------------------------------------------
+  // LaTeX Workshop: build with latexmk on save, preview the PDF in the browser.
+  // Merged from the earlier draft in planning/.vscode/setting.json.
+  // Output directory and compiler flags are defined ONCE in thesis/.latexmkrc;
+  // outDir below only tells LaTeX Workshop where to find the PDF (thesis/build).
+  // ---------------------------------------------------------------------------
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "latex-workshop.view.pdf.viewer": "browser",
+  "latex-workshop.latex.outDir": "%DIR%/build",
+
+  // Root document: every sub-file carries "% !TEX root = ../main.tex".
+  // The old HHU template in templates/ is excluded so it is never picked as root.
+  "latex-workshop.latex.rootFile.useSubFile": false,
+  "latex-workshop.latex.search.rootFiles.include": ["thesis/**/*.tex"],
+  "latex-workshop.latex.search.rootFiles.exclude": ["templates/**", "**/build/**"],
+
+  "latex-workshop.latex.recipe.default": "first",
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "latexmk (thesis/.latexmkrc)",
+      "tools": ["latexmk"]
+    }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "latexmk",
+      "command": "latexmk",
+      // -pdf, -synctex, nonstopmode, -file-line-error and the build/ directory come from .latexmkrc
+      "args": ["-pdf", "%DOC%"],
+      "env": {}
+    }
+  ],
+
+  // Keep build files between builds (latexmk needs them); clean manually with `latexmk -c`.
+  "latex-workshop.latex.autoClean.run": "never",
+
+  // SyncTeX: jump between source and PDF (Ctrl+Alt+J forward, Ctrl+click in PDF backward).
+  "latex-workshop.synctex.afterBuild.enabled": true,
+
+  // Diagnostics: show errors/warnings from the log in the Problems panel.
+  "latex-workshop.message.error.show": true,
+  "latex-workshop.message.warning.show": true,
+  "latex-workshop.message.badbox.show": "none",
+
+  // ---------------------------------------------------------------------------
+  // LTeX+: grammar and spell checking (thesis language: English, US spelling,
+  // matching babel's `english`). Change to "en-GB" if British spelling is chosen.
+  // ---------------------------------------------------------------------------
+  "ltex.language": "en-US",
+  "ltex.enabled": ["latex", "markdown"],
+  "ltex.latex.commands": {
+    "\\placeholder{}": "ignore",
+    "\\todo{}": "ignore",
+    "\\code{}": "dummy",
+    "\\strategy{}": "dummy",
+    "\\ogun": "dummy"
+  },
+
+  "files.exclude": {
+    "**/build": false
+  },
+  "[latex]": {
+    "editor.wordWrap": "on"
+  }
+}
