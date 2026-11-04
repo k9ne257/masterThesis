@@ -268,7 +268,7 @@ Likelihood (L) and impact (I): H = high, M = medium, L = low. Reviewed at each g
 | R-06 | Reproducibility issues (model updates, non-determinism, deprecation) | M | H | Pin model identifiers; store all outputs and hashes; repeats; record dates; frozen commit | Provider announces a model change | M-MA-06/08 |
 | R-07 | Experimental design changes after data collection | M | H | Protocol frozen at G4; deviations log; changed analyses labelled exploratory | Wish to change the rubric after 22 Jan | M-MA-07/08/09 |
 | R-08 | Delayed supervisor feedback | M | M | Send material early; accept written feedback; continue on documented provisional assumptions | No reply 10 days after sending | all gates |
-| R-09 | LaTeX/build failures | M | L | Commit often; CI on every push; fix failing builds at once. Current CI state at risk (uncommitted logo) | Red CI run | M-MA-10/11 |
+| R-09 | LaTeX/build failures | M | L | Commit often; CI on every push; fix failing builds at once. Currently at risk: `manual.bib` and `hitl-refinement.tex` are referenced by committed sources but only staged (M-MA-10.4) | Red CI run | M-MA-10/11 |
 | R-10 | Formal university submission requirements unknown or missed | M | H | Collect them in November (M-MA-00.7/8) with sources | Not documented by 20 Nov | M-MA-00/11 |
 | R-11 | Limited remaining time before March 2027 | H | H | Core scope only; RQ-E optional; two buffers; writing in parallel | Any critical-path milestone more than 1 week late | all |
 | R-12 | Ethics/data-protection requirements delay human studies | M | H | Ask in early December; consent templates prepared; rating study designed to minimise personal data | No answer by mid-December | M-MA-05 |

@@ -30,11 +30,11 @@ Writing runs the whole period. Chapter deadlines are in the task list below; the
 | Part | Status | Evidence |
 |---|---|---|
 | LaTeX scaffold, CI, title page | done | commits up to `a578ebd`; `README.md` |
-| Ch. 3 Related Work | first draft on 6 full-text + 5 abstract-level sources | `thesis/chapters/03-related-work.tex` (uncommitted changes on 4 November 2026) |
-| Ch. 4 Design and Implementation of Ogun | first draft (about 5,300 words, 5 TikZ diagrams) | `thesis/chapters/04-system-design.tex` (partly committed in `a578ebd`) |
+| Ch. 3 Related Work | first draft on 6 full-text + 5 abstract-level sources | `thesis/chapters/03-related-work.tex` (commit `9f1175b`) |
+| Ch. 4 Design and Implementation of Ogun | first draft (about 5,300 words, 5 TikZ diagrams) | `thesis/chapters/04-system-design.tex` (commits `a578ebd`, `0ec3cdc`) |
 | Ch. 1, 2, 5–8, abstract, appendix | headings and `\placeholder` only | chapter files |
 | Bibliography | 13 interim entries; Zotero not set up | `thesis/bibliography/manual.bib` |
-| CI build | at risk: according to `ai/current-state.md`, uncommitted files (e.g. the logo) are referenced by committed sources | `ai/current-state.md` open issue 1 |
+| CI build | at risk: the committed `config/packages.tex` and `04-system-design.tex` reference `bibliography/manual.bib` and `figures/diagrams/hitl-refinement.tex`, which are staged but not committed (checked 4 November 2026, after commit `e3cce16`); the logo is committed | `git status`; CI run not checked |
 
 ## 5. Prerequisites and dependencies
 
@@ -45,7 +45,7 @@ See the "depends on" column in the task list and the chapter mapping in [milesto
 - [x] **M-MA-10.1** LaTeX scaffold, local build and CI. *Evidence:* commits `0b5505f`, `25d6999`, `f8bfd71`.
 - [x] **M-MA-10.2** First draft of Ch. 4 (system as implemented, status per component). *Evidence:* `04-system-design.tex`.
 - [x] **M-MA-10.3** First draft of Ch. 3 on the focused sample. *Evidence:* `03-related-work.tex`.
-- [ ] **M-MA-10.4** Commit the pending work so that the CI build is green again (logo, Ch. 3/4 changes, diagrams, `manual.bib`). *Outcome:* green CI run. *Depends on:* —. *Due:* 9 November 2026.
+- [ ] **M-MA-10.4** Commit the remaining referenced files (`thesis/bibliography/manual.bib`, `thesis/figures/diagrams/hitl-refinement.tex`) and confirm a green CI run. *Outcome:* green CI run. *Depends on:* —. *Due:* 9 November 2026.
 - [ ] **M-MA-10.5** Ch. 2 Background draft (GenAI and LLMs, AI in education, instructional design, evaluation of LLM output). *Depends on:* M-MA-03. *Due:* 18 December 2026.
 - [ ] **M-MA-10.6** Ch. 3 v2 on the full literature sample. *Depends on:* M-MA-03.8. *Due:* 11 December 2026.
 - [ ] **M-MA-10.7** Ch. 1 Introduction v1 (motivation, problem, approved RQs, contributions as *intended*). *Depends on:* G2. *Due:* 18 December 2026; final version in March.

@@ -1,0 +1,480 @@
+% =============================================================================
+%  Research roadmap for the MSc thesis (supervisor review, gate G1).
+%  Build (from planning/roadmap/):  latexmk -pdf roadmap.tex
+%  -> build/roadmap.pdf, copied to planning/roadmap.pdf (see .latexmkrc).
+%  Source of truth for dates and statuses: planning/milestones/milestone.md.
+%  Keep both in sync when either changes.
+% =============================================================================
+\documentclass[11pt, a4paper, parskip=half-]{scrartcl}
+
+% --- Fonts, language ------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[british]{babel}
+\usepackage{csquotes}
+\usepackage{microtype}
+\usepackage{amssymb}
+
+% --- Layout --------------------------------------------------------------------
+\usepackage[a4paper, left=2.1cm, right=2.1cm, top=2.0cm, bottom=2.2cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[shortlabels]{enumitem}
+\setlist{itemsep=1pt, topsep=2pt, parsep=0pt}
+\usepackage{scrlayer-scrpage}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\ofoot{\small\sffamily\thepage}
+\ifoot{\small\sffamily Research roadmap v0.9 \textperiodcentered{} 4 November 2026 \textperiodcentered{} draft for supervisor review}
+\setkomafont{disposition}{\sffamily\bfseries\color{ink}}
+\setkomafont{section}{\sffamily\bfseries\large\color{ink}}
+\setkomafont{subsection}{\sffamily\bfseries\normalsize\color{ink}}
+\RedeclareSectionCommand[beforeskip=-1.6ex plus -0.4ex, afterskip=0.6ex]{section}
+\RedeclareSectionCommand[beforeskip=-1.2ex plus -0.3ex, afterskip=0.3ex]{subsection}
+
+% --- Colours -------------------------------------------------------------------
+\definecolor{ink}{RGB}{24,46,82}          % headings
+\definecolor{wsA}{RGB}{45,98,163}         % workstream A: scientific research
+\definecolor{wsB}{RGB}{201,121,32}        % workstream B: experimental software
+\definecolor{wsC}{RGB}{58,128,82}         % workstream C: thesis documentation
+\definecolor{gate}{RGB}{176,38,52}        % supervisor gates
+\definecolor{soft}{RGB}{241,244,249}      % box background
+\definecolor{rule}{RGB}{190,200,215}
+\definecolor{optional}{RGB}{120,120,120}  % optional/exploratory elements
+
+% --- Graphics ------------------------------------------------------------------
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
+\usepackage{pgfgantt}
+\usepackage[most]{tcolorbox}
+\newtcolorbox{infobox}[1][]{enhanced, colback=soft, colframe=rule, boxrule=0.5pt,
+  arc=1.5pt, left=6pt, right=6pt, top=4pt, bottom=4pt, fonttitle=\sffamily\bfseries\small,
+  coltitle=ink, colbacktitle=soft, attach title to upper={\ }, #1}
+
+% --- Bibliography (interim, verified entries of the thesis) ----------------------
+\usepackage[backend=biber, style=numeric-comp, sorting=none, maxbibnames=3,
+  minbibnames=1, giveninits=true, url=false, doi=true, eprint=true]{biblatex}
+\addbibresource{../../thesis/bibliography/manual.bib}
+\renewcommand*{\bibfont}{\small}
+
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise, noabbrev]{cleveref}
+\hypersetup{pdftitle={Research Roadmap: MSc Thesis},
+  pdfauthor={Aaron Agyeman Duah Frey}, pdfsubject={Research roadmap, version 0.9}}
+
+% --- Helpers -------------------------------------------------------------------
+\newcommand{\ogun}{\textsf{Ogun}}
+\newcommand{\G}[1]{\textcolor{gate}{\textbf{\textsf{#1}}}}
+\newcommand{\status}[1]{\texttt{\footnotesize #1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.12}
+
+\begin{document}
+
+% =============================================================================
+%  Title block
+% =============================================================================
+\begin{center}
+  {\sffamily\small\color{ink!80} RESEARCH ROADMAP \textperiodcentered{} MSC THESIS IN COMPUTER SCIENCE}\\[4pt]
+  {\sffamily\bfseries\LARGE\color{ink} Design and Evaluation of an LLM-Based\\[2pt]
+   Teacher-Focused Educational Content Authoring System}\\[5pt]
+  {\sffamily\normalsize Provisional working title \textperiodcentered{} draft for supervisor review (gate G1)}
+\end{center}
+
+\vspace{2pt}
+{\small
+\begin{tabularx}{\linewidth}{@{}L{3.4cm}Y L{3.0cm}Y@{}}
+  \toprule
+  \textsf{Candidate}       & Aaron Agyeman Duah Frey &
+  \textsf{Version}         & 0.9 (draft), 4 November 2026 \\
+  \textsf{Programme}       & MSc Computer Science, Heinrich Heine University Düsseldorf &
+  \textsf{Planning start}  & 8 October 2026 (initial meeting) \\
+  \textsf{First examiner}  & Prof.\ Dr.\ Markus Kollmann (proposed; written confirmation pending) &
+  \textsf{Registration}    & not yet registered (planned Nov/Dec 2026) \\
+  \textsf{Second examiner} & day-to-day supervisor, Tim Kaiser, M.Sc.\ (name and eligibility to be confirmed) &
+  \textsf{Target submission} & 24 March 2027 (buffer until 31 March 2027) \\
+  \bottomrule
+\end{tabularx}}
+
+\begin{infobox}[title={Status of this document.}]
+\small Everything in this roadmap is a proposal. The research questions, hypotheses, dates and any
+numbers are provisional until they are reviewed at the gates in \cref{sec:timeline}. No
+experiments have been run and no results exist. The detailed plan, with tasks and acceptance criteria
+for each milestone, is kept in \texttt{planning/milestones/} (index: \texttt{milestone.md}).
+\end{infobox}
+
+\begin{infobox}[title={At a glance.}]
+\small
+\begin{itemize}[leftmargin=12pt]
+  \item \textbf{Problem:} generative AI can draft teaching material from a teacher's goals and sources, but
+        it is unclear how much the generation strategy matters, and whether automated (LLM-based)
+        evaluation can be trusted as a stand-in for expert judgement.
+  \item \textbf{Proposed core study:} a controlled comparison of two generation strategies on identical,
+        recorded inputs, rated by blinded human experts and an LLM judge with one research rubric,
+        plus the agreement between the two kinds of rating.
+  \item \textbf{Platform:} \ogun{}, an existing course-generation system built by the candidate, is used as the
+        experimental instrument. It is not itself the scientific contribution.
+  \item \textbf{Requested from the supervisor:} feedback on the scope, the research questions and the
+        open questions in \cref{sec:decisions}.
+\end{itemize}
+\end{infobox}
+
+% =============================================================================
+\section{Motivation and scientific problem}\label{sec:motivation}
+% =============================================================================
+
+\textbf{Teacher workload and content authoring.} Preparing instructional material, such as lesson plans,
+worksheets and course modules, is a recurring part of teaching. Several recent systems use large
+language models (LLMs) to support it: Shiksha Copilot generates and curates lesson plans for teachers
+in low-resource schools \autocite{dennison2026shiksha}, LessonBuilder turns instructional intent into
+lessons and practice items \autocite{yasir2026lessonbuilder}, and FACET generates personalised
+worksheets with a multi-agent pipeline \autocite{gonnermannmuller2026facet}. Shiksha Copilot reports
+self-reported reductions in planning time \autocite{dennison2026shiksha}.
+
+\textbf{Opportunities and challenges.} Generated material can be wrong, can contain claims that the teacher's
+sources do not support, or can miss the intended learning objectives. Teachers do not always inspect it
+closely: in a study of lesson planning with a general chatbot, task delegation made up 54.8\,\% of the
+coded turns and negotiation or coordination only 17.0\,\% \autocite{velander2026beyond}. Evaluating the
+output is itself a problem: expert ratings are slow and expensive, and LLM-as-a-judge methods, which
+are used as a scalable alternative, show position, verbosity and self-enhancement biases
+\autocite{zheng2023judging}.
+
+\textbf{Provisional research gap.} A focused analysis of six publications read in full and five checked at
+abstract level (not yet a systematic search) suggests the following:
+\begin{itemize}[leftmargin=14pt]
+  \item A \emph{capability} gap is \textbf{not} supported: existing systems already offer review, editing and
+        feedback-driven regeneration \autocite{dennison2026shiksha,yasir2026lessonbuilder,cui2026ripplet}.
+  \item A qualified \emph{evaluation} gap is supported: generation strategies are seldom compared on
+        identical inputs with blinded raters; the agreement between LLM and human judgements of
+        educational content is reported descriptively at most (FACET reports teacher ratings and an LLM
+        evaluator side by side, without an agreement statistic \autocite{gonnermannmuller2026facet}); and
+        the effect of teacher refinement on the same artefact is rarely measured
+        \autocite{dennison2026shiksha,borchers2026revisions}.
+\end{itemize}
+This gap has to be re-checked in the structured literature review (milestone M-MA-03) before the
+research questions are fixed. Two of the sources (FACET, LessonBuilder) are preprints that have not
+been peer-reviewed, and Borchers et al.\ have so far been read at abstract level only.
+
+% =============================================================================
+\section{Proposed research direction}\label{sec:direction}
+% =============================================================================
+
+\subsection{Candidate research questions and feasibility}
+
+The planning started from three candidate questions. \Cref{tab:rq} assesses them for the time
+available (about 20 working weeks) and proposes a smaller structure.
+
+\begin{table}[h]
+\small
+\caption{Candidate research questions (provisional), feasibility and recommendation.}\label{tab:rq}
+\begin{tabularx}{\linewidth}{@{}L{4.9cm}YL{2.6cm}@{}}
+  \toprule
+  \textsf{Candidate} & \textsf{Feasibility assessment} & \textsf{Recommendation} \\
+  \midrule
+  \textbf{RQ1} How effectively can LLM-based systems generate pedagogically useful content from
+  teacher-provided sources?
+  & \enquote{Effectively} has no reference point unless tied to a rubric and a comparison; the data of
+    RQ2 already answer the descriptive part.
+  & merge into RQ2 \\
+  \textbf{RQ2} How do generation strategies affect factual correctness, source fidelity, pedagogical
+  quality and objective alignment?
+  & Feasible without participants for the generation step. Two automated strategies exist in \ogun{}.
+    Factual correctness needs domain-expert raters.
+  & \textbf{primary (RQ-P)} \\
+  \textbf{RQ3} To what extent do LLM-based evaluations agree with human assessments?
+  & Feasible with at least two human raters; reuses the RQ2 artefacts and validates the judge used
+    for RQ2 at scale.
+  & \textbf{secondary (RQ-S)} \\
+  \textit{Earlier proposal:} effect of iterative teacher refinement on the same course
+  & Highest risk: needs participants, consent and further instrumentation in \ogun{}.
+  & optional, exploratory (RQ-E) \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Proposed question set (provisional, for discussion at G2):}
+\begin{description}[leftmargin=1.1cm, labelwidth=1.0cm, font=\sffamily\bfseries\color{wsA}]
+  \item[RQ-P] Given identical teacher-provided specifications and source documents, how do a minimal and
+        a structured, source-grounded generation strategy differ in the source fidelity, factual
+        correctness, pedagogical quality and learning-objective alignment of the content they generate?
+  \item[RQ-S] To what extent do LLM-judge ratings agree with blinded human expert ratings of the same
+        content, per rubric dimension, compared with the agreement among the human raters?
+  \item[RQ-E] \textit{(optional, exploratory)} How does iterative teacher refinement change the
+        rubric-assessed quality of the same generated course, and what editing effort does it involve?
+\end{description}
+
+\subsection{Expected scientific contributions}
+
+If the study succeeds, the thesis is expected to contribute: (1) a controlled, reproducible comparison of
+generation strategies for source-grounded educational content; (2) an estimate of how far an LLM judge
+can replace expert raters for this kind of content, per quality dimension; (3) a documented evaluation
+protocol (research rubric, prompts identified by hash, analysis scripts) that others can reuse. These
+are intended contributions, not claims.
+
+\subsection{Role of \ogun{} as experimental platform}
+
+\ogun{} is a source-grounded course-generation engine developed by the candidate, with one product
+consumer (Medivio Academy). According to a read-only audit of its code, it already provides
+three generation strategies (BASIC, STRUCTURED, and MULTI\_STAGE as teacher-driven refinement),
+immutable source snapshots with SHA-256 hashes, prompt-template hashes, a versioned rubric registry, an
+LLM judge and agreement statistics. For the study it still lacks: a merged branch containing the
+evaluation subsystem, a first live judge run, control of sampling parameters, a research rubric, and a
+way of judging intermediate refinement rounds. Only changes that a research requirement needs are made.
+Billing, organisation administration, authentication, production deployment and mobile apps are out
+of scope.
+
+% =============================================================================
+\section{Research methodology}\label{sec:method}
+% =============================================================================
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize, >={Latex[length=1.6mm]},
+  box/.style={draw=#1, fill=#1!8, rounded corners=1.5pt, align=center, inner sep=3pt,
+              minimum height=0.95cm, text width=2.05cm},
+  box/.default=wsA,
+  arr/.style={->, draw=black!60},
+  node distance=0.32cm and 0.34cm]
+  \node[box] (in) {Inputs\\ specification + sources\\ \textit{snapshotted, hashed}};
+  \node[box=wsB, right=of in, yshift=0.6cm, text width=2.0cm] (s1) {BASIC\\ \textit{$\times$ repeats}};
+  \node[box=wsB, right=of in, yshift=-0.6cm, text width=2.0cm] (s2) {STRUCTURED\\ \textit{$\times$ repeats}};
+  \node[box, right=of s1, yshift=-0.6cm, text width=1.75cm] (art) {Generated\\ artefacts};
+  \node[box, right=of art, text width=1.75cm] (bl) {Blinding,\\ random order};
+  \node[box, right=of bl, yshift=0.6cm, text width=2.0cm] (j) {LLM judge\\ \textit{all artefacts}};
+  \node[box, right=of bl, yshift=-0.6cm, text width=2.0cm] (h) {Human experts\\ \textit{subsample}};
+  \node[box=wsC, right=of j, yshift=-0.6cm, text width=2.5cm] (an) {Analysis\\ RQ-P: strategy effect\\ RQ-S: agreement};
+  \draw[arr] (in.east) -- ++(0.15,0) |- (s1.west);
+  \draw[arr] (in.east) -- ++(0.15,0) |- (s2.west);
+  \draw[arr] (s1.east) -- ++(0.15,0) |- (art.west);
+  \draw[arr] (s2.east) -- ++(0.15,0) |- (art.west);
+  \draw[arr] (art) -- (bl);
+  \draw[arr] (bl.east) -- ++(0.15,0) |- (j.west);
+  \draw[arr] (bl.east) -- ++(0.15,0) |- (h.west);
+  \draw[arr] (j.east) -- ++(0.15,0) |- (an.west);
+  \draw[arr] (h.east) -- ++(0.15,0) |- (an.west);
+  % optional exploratory branch
+  \node[box=optional, below=0.55cm of s2, text width=4.9cm, xshift=1.45cm, dashed] (re)
+       {\textit{RQ-E (optional):} STRUCTURED round 1 $\rightarrow$\\ teacher refinement $\rightarrow$ final course};
+  \draw[arr, dashed] (re.east) -| (bl.south);
+  \node[font=\sffamily\scriptsize\itshape, text=black!60, anchor=north west]
+       at ($(in.south west)+(0,-0.15)$) {one research rubric for all ratings};
+\end{tikzpicture}
+\caption{Proposed core design (provisional). Strategies run on identical, recorded inputs; all
+artefacts are judged by an LLM, a blinded subsample by human experts; the dashed branch is optional.}
+\label{fig:design}
+\end{figure}
+
+\textbf{Literature review.} A documented, structured search across five streams: teacher-centred
+generative AI, AI-supported instructional design, teacher agency and human-in-the-loop AI, evaluation
+of generated content (including LLM-as-a-judge), and teacher--AI interaction. Search strings, databases,
+criteria and counts per screening stage are recorded. The target is 20--30 included papers in a
+comparison matrix, and a gap statement with supporting \emph{and} contradicting evidence.
+
+\textbf{Experimental design.} An offline experiment on generated artefacts (\cref{fig:design}). The factor
+is the generation strategy \emph{as implemented}: STRUCTURED differs from BASIC in configuration
+(blueprint, source policy, citations), not only in prompt wording, and the thesis will say so. Inputs are
+course specifications with source documents of documented provenance and licence. The model,
+prompt versions and source snapshots are held fixed; model variance is handled either by pinned
+sampling parameters or by repeated runs (open decision).
+
+\textbf{Evaluation framework.} One research rubric, separate from \ogun{}'s product rubric, with anchored
+scale points for the constructs of RQ-P. Human experts rate a blinded, randomised subsample after a
+calibration session. The LLM judge (from a different provider than the generator, to limit
+self-preference) rates all artefacts, with repeated judgements to measure its stability. Agreement is
+reported per dimension, with the human--human agreement as the reference level.
+
+\textbf{Pilot and main study.} A pilot on separate inputs tests the whole pipeline, calibrates the raters,
+measures the rating time, judge stability and cost, and is used to set the final sample size. The protocol
+is then frozen (gate G4). Pilot data are excluded from the confirmatory analysis; deviations in the main
+study are logged.
+
+\textbf{Analysis.} The analysis plan is written before main data collection. It has to respect the nested
+structure (inputs $\times$ strategies $\times$ repeats $\times$ raters) and reports effect sizes with uncertainty
+intervals; whether a frequentist mixed model or a Bayesian hierarchical model is used is an open question
+for the supervisor. Every number and figure in the thesis is produced by a script from the locked data.
+Exploratory analyses are labelled as such.
+
+\textbf{Reproducibility and ethics.} A tagged \ogun{} commit, model identifiers, prompt and rubric hashes, run
+manifests and pseudonymised exports are recorded for every dataset. Before any person rates or uses
+the system: clarify whether ethics review is needed, obtain informed consent, pseudonymise the data,
+and check the AI providers' data-processing terms. The candidate's role as \ogun{}'s developer is stated
+as a potential conflict of interest.
+
+\textbf{Decisions deliberately left open} (to be justified, not assumed): content domain and sources;
+generation and judge models; sampling control; rubric dimensions, scale and unit of rating (course,
+module or lesson); rater profile and number; agreement statistic (e.g.\ weighted $\kappa$, Krippendorff's
+$\alpha$, ICC); statistical model; sample size (set from pilot variance, rater capacity and budget); budget cap.
+
+% =============================================================================
+\section{Timeline and milestones}\label{sec:timeline}
+% =============================================================================
+
+\begin{figure}[h]
+\centering
+\begin{ganttchart}[
+    time slot format=isodate,
+    time slot unit=day,
+    x unit=0.0585cm,
+    y unit title=0.42cm,
+    y unit chart=0.44cm,
+    canvas/.append style={draw=none},
+    hgrid={*1{black!7}},
+    vgrid={*6{draw=none},*1{black!9}},
+    title/.append style={draw=black!20, fill=black!4},
+    title label font=\sffamily\scriptsize,
+    title height=1,
+    bar label font=\sffamily\scriptsize,
+    bar label node/.append style={align=right},
+    bar height=0.56,
+    bar top shift=0.22,
+    bar/.append style={draw=none, fill=wsA},
+    milestone label font=\sffamily\scriptsize,
+    milestone/.append style={fill=gate, draw=none},
+    milestone height=0.62,
+    milestone top shift=0.19,
+    milestone inline label node/.append style={right=0.5pt, font=\sffamily\tiny\bfseries, text=gate},
+    today=2026-11-04,
+    today offset=0.5,
+    today rule/.style={draw=gate!80, thick, dash pattern=on 2pt off 1.5pt},
+    today label={today},
+    today label font=\sffamily\tiny\color{gate},
+  ]{2026-10-05}{2027-03-31}
+  \gantttitlecalendar{year,month=shortname} \\
+  \ganttbar{M-MA-00 Initiation \& alignment}{2026-10-08}{2026-11-20} \\
+  \ganttbar{M-MA-01 Research landscape}{2026-10-13}{2026-11-13} \\
+  \ganttbar{M-MA-02 Roadmap approval}{2026-11-04}{2026-11-20}
+    \ganttmilestone[inline]{G1}{2026-11-20} \\
+  \ganttbar{M-MA-03 Literature review \& gap}{2026-11-09}{2026-12-04} \\
+  \ganttbar{M-MA-04 RQs \& methodology}{2026-11-23}{2026-12-11}
+    \ganttmilestone[inline]{G2}{2026-12-11} \\
+  \ganttbar{M-MA-05 Experimental design}{2026-11-30}{2026-12-18}
+    \ganttmilestone[inline]{G3}{2026-12-18} \\
+  \ganttbar[bar/.append style={fill=wsB}]{M-MA-06 Ogun research prototype}{2026-11-30}{2026-12-20}
+    \ganttbar[bar/.append style={fill=wsB!35}]{}{2026-12-21}{2027-01-03}
+    \ganttbar[bar/.append style={fill=wsB}]{}{2027-01-04}{2027-01-22} \\
+  \ganttbar{M-MA-07 Pilot \& validation}{2027-01-11}{2027-01-22}
+    \ganttmilestone[inline]{G4}{2027-01-22} \\
+  \ganttbar{M-MA-08 Main experiments}{2027-01-25}{2027-02-19}
+    \ganttbar[bar/.append style={fill=wsA!30}]{}{2027-02-20}{2027-02-26} \\
+  \ganttbar{M-MA-09 Analysis \& interpretation}{2027-02-08}{2027-03-05}
+    \ganttmilestone[inline]{G5}{2027-03-05} \\
+  \ganttbar[bar/.append style={fill=wsC}]{M-MA-10 Thesis writing (parallel)}{2026-11-04}{2027-03-24} \\
+  \ganttbar[bar/.append style={fill=wsC}]{M-MA-11 Review \& submission}{2027-03-08}{2027-03-24}
+    \ganttbar[bar/.append style={fill=wsC!30}]{}{2027-03-25}{2027-03-31}
+    \ganttmilestone[inline, milestone inline label node/.append style={left=1pt, text=white}]{G6}{2027-03-17} \\
+  \ganttbar[bar/.append style={fill=black!18}]{Holidays / reduced capacity}{2026-12-21}{2027-01-03}
+    \ganttbar[bar/.append style={fill=black!18}]{}{2027-02-08}{2027-02-08}
+    \ganttbar[bar/.append style={fill=black!18}]{}{2027-03-26}{2027-03-29}
+\end{ganttchart}
+
+\vspace{2pt}
+{\sffamily\scriptsize
+\textcolor{wsA}{\rule{8pt}{6pt}} scientific research \quad
+\textcolor{wsB}{\rule{8pt}{6pt}} experimental software \quad
+\textcolor{wsC}{\rule{8pt}{6pt}} thesis documentation \quad
+pale = buffer / reduced capacity \quad
+\textcolor{gate}{$\blacklozenge$} supervisor gate}
+\caption{Planned timeline, October 2026 to March 2027 (revised dates; the baseline dates are in the milestone index).}
+\label{fig:gantt}
+\end{figure}
+
+\begin{table}[h]
+\small
+\caption{Supervisor gates. Target dates depend on the supervisor's availability.}\label{tab:gates}
+\begin{tabularx}{\linewidth}{@{}l L{3.6cm} l Y@{}}
+  \toprule
+  \textsf{Gate} & \textsf{Purpose} & \textsf{Target} & \textsf{Decision expected} \\
+  \midrule
+  \G{G1} & Roadmap review and approval & 20 Nov 2026 & direction, scope in principle, supervision rhythm, registration timing \\
+  \G{G2} & Research questions and scope & 11 Dec 2026 & RQ set, constructs, content domain, title for registration \\
+  \G{G3} & Experimental methodology & 18 Dec 2026\textsuperscript{a} & protocol, rubric, analysis plan, ethics route \\
+  \G{G4} & Pilot readiness (go/no-go) & 22 Jan 2027 & main study go, final sample size, RQ-E in or out; protocol frozen \\
+  \G{G5} & Results interpretation & 5 Mar 2027 & reading of the results, framing of the discussion \\
+  \G{G6} & Final draft review & 8--17 Mar 2027 & revisions before submission (subject to availability) \\
+  \bottomrule
+  \multicolumn{4}{@{}l}{\footnotesize\textsuperscript{a} fallback 8 January 2027 if no meeting is possible before the winter break.}
+\end{tabularx}
+\end{table}
+
+\textbf{Critical path.} G1 $\rightarrow$ gap statement $\rightarrow$ G2 $\rightarrow$ protocol, rubric and ethics
+answer $\rightarrow$ G3 $\rightarrow$ live judge, export and frozen \ogun{} commit $\rightarrow$ pilot $\rightarrow$ G4
+$\rightarrow$ human ratings $\rightarrow$ data lock (19 Feb) $\rightarrow$ analysis $\rightarrow$ G5 $\rightarrow$ results and
+discussion chapters $\rightarrow$ G6 $\rightarrow$ submission. The longest single chain is the \textbf{human raters}:
+recruitment (December), consent, calibration (January), ratings (February). The ethics question therefore
+has to be answered by mid-December.
+
+\textbf{Parallel work and buffers.} The literature review runs alongside the roadmap and RQ work; analysis
+scripts are written on pilot data in January; writing runs the whole time, so that only Results,
+Discussion and Conclusion depend on the final data. Explicit buffers are a contingency week
+(22--26 Feb) and the period after the submission target (25--31 Mar). The submission target is set before
+Easter (Good Friday 26 March 2027). The formal deadline after registration would be a further margin, but
+the plan does not use it.
+
+\textbf{Changes from the initial baseline.} Initiation is extended to 20 November (examiner confirmation and
+registration rules are still open); the literature review runs until 4 December; the \ogun{} research freeze
+moves to 22 January, after the pilot fixes; and the HITL sub-study becomes optional.
+
+% =============================================================================
+\section{Deliverables, risks and decisions}\label{sec:decisions}
+% =============================================================================
+
+\textbf{Expected outputs.} The thesis; a research rubric and evaluation protocol; a pseudonymised dataset
+of generated artefacts, judge and human ratings (where permissions allow); analysis scripts that
+reproduce every figure and table; and a tagged \ogun{} research commit.
+
+\textbf{Minimum viable contribution and fallback.} The core (RQ-P and RQ-S) needs expert raters but no
+teacher user study, and does not depend on completing the \ogun{} product. If the time gets short, scope is
+reduced before rigour: drop RQ-E, use fewer inputs with more repeats, use smaller rating units. If
+\ogun{}'s judge is not ready, the same judge prompt and rubric run from an analysis script.
+
+\begin{table}[h]
+\small
+\caption{Critical risks (full register with 15 risks in the milestone index).}\label{tab:risks}
+\begin{tabularx}{\linewidth}{@{}L{4.6cm} l Y@{}}
+  \toprule
+  \textsf{Risk} & \textsf{L / I} & \textsf{Mitigation} \\
+  \midrule
+  Too few human raters in time & H / H & recruit from early December; committed panel plus reserve; small rating units \\
+  Scope creep from \ogun{} product work & H / H & only changes traced to a research requirement; feature-complete 8 Jan \\
+  Limited time before March 2027 & H / H & core scope only; RQ-E optional; two buffers; writing in parallel \\
+  Ethics or consent requirements delay human ratings & M / H & ask in early December; consent templates ready; minimal personal data \\
+  Poor inter-rater agreement & M / H & anchored rubric, calibration and one revision in the pilot; otherwise report as a finding \\
+  Reproducibility (model updates, non-determinism) & M / H & pinned model identifiers, stored outputs and hashes, repeats, frozen commit \\
+  Design changes after data collection & M / H & protocol frozen at G4, deviations log, changed analyses labelled exploratory \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Current status (4 November 2026).} First drafts of the related-work chapter (on the focused sample)
+and the system chapter exist; the interim bibliography holds 13 verified entries; a read-only audit of
+\ogun{} is complete. Examiners are not yet confirmed, the thesis is not registered, and the RQs are not
+approved. No milestone is complete.
+
+\textbf{Questions for the supervisor.}
+\begin{enumerate}[leftmargin=16pt]
+  \item Is the proposed scope (one primary, one secondary, one optional question) appropriate for an MSc
+        thesis in the group, and is the evaluation focus acceptable as the main contribution?
+  \item Is a documented structured literature review sufficient, or is a systematic review expected?
+  \item Content domain: healthcare material (\ogun{}'s product context, needs medical experts as raters), or a
+        domain where expert raters are easier to find?
+  \item Can the group help to find human raters, and is compensation possible?
+  \item Does a rating study (and an optional teacher study) need ethics review in the faculty, and who decides?
+  \item Is there a preference for the statistical approach (e.g.\ Bayesian hierarchical vs frequentist mixed model)?
+  \item Examiners and registration: can the first and second examiner be confirmed, and when should the
+        thesis be registered relative to the March target?
+  \item Formal expectations: statement on the use of AI tools, declaration language, chapter structure, length.
+  \item Preferred supervision rhythm and format for progress reports (a weekly written report template exists).
+\end{enumerate}
+
+\textbf{Immediate next steps.} (1) Send this roadmap and arrange the G1 meeting (by 9 November).
+(2) Clarify the registration procedure and formal requirements with the examination office (by 20 November).
+(3) Start the structured literature search, beginning with LLM-as-a-judge and judge--human agreement
+studies (from 9 November).
+
+\printbibliography[heading=subbibliography, title={References}]
+
+\end{document}

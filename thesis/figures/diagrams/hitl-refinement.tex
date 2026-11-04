@@ -1,0 +1,42 @@
+% MULTI_STAGE human-in-the-loop refinement workflow (M7.3; present on main,
+% feature/ogun-ai and feature/course-generation). Evidence:
+% MultiStageGenerationService, MultiStageGenerationExecutor, RefinementState,
+% RefinementRound, RefinementFinalization, prompts/course/multi-stage/refine/v1.txt.
+\begin{tikzpicture}[
+  font=\small,
+  ai/.style={draw, rounded corners=2pt, align=center, minimum width=36mm, minimum height=10mm, fill=blue!6},
+  human/.style={draw, rounded corners=2pt, align=center, minimum width=36mm, minimum height=10mm, fill=orange!12},
+  sys/.style={draw, rounded corners=2pt, align=center, minimum width=36mm, minimum height=10mm, fill=white},
+  store/.style={draw, align=left, fill=gray!10, font=\footnotesize, inner sep=4pt},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  rec/.style={-{Stealth[length=1.6mm]}, gray},
+  node distance=7mm and 10mm,
+]
+  \node[ai] (r1) {\textbf{Round 1: AI draft}\\\footnotesize STRUCTURED prompt, 1 model call};
+  \node[sys, below=of r1] (wait) {Run waits\\\footnotesize \code{AWAITING\_CREATOR\_INPUT}};
+  \node[human, below=of wait] (edit) {\textbf{Creator review}\\\footnotesize edit working course;\\\footnotesize notes: improve / preserve / other};
+  \node[human, below=12mm of edit, xshift=-24mm] (fin) {\textbf{Finalise}\\\footnotesize no model call};
+  \node[ai, below=12mm of edit, xshift=24mm] (ref) {\textbf{Refinement round $n$}\\\footnotesize edited course + notes\\\footnotesize $\rightarrow$ complete new course};
+  \node[sys, below=of fin] (ver) {\code{CourseVersion}\\\footnotesize new current draft};
+
+  \draw[arr] (r1) -- (wait);
+  \draw[arr] (wait) -- (edit);
+  \draw[arr] (edit.south) -- ++(0,-4mm) -| node[pos=0.75, left, font=\footnotesize] {finish} (fin.north);
+  \draw[arr] (edit.south) -- ++(0,-4mm) -| node[pos=0.75, right, font=\footnotesize] {request} (ref.north);
+  \draw[arr] (ref.east) -- ++(6mm,0) |- node[pos=0.25, right, font=\footnotesize, align=left] {new working\\course} (wait.east);
+  \draw[arr] (fin) -- (ver);
+
+  \node[store, anchor=west] (st) at ($(edit.center)+(74mm,0)$) {%
+    \textbf{Stored per round (immutable)}\\
+    AI output course\\
+    creator-edited input course + hash\\
+    manual-change summary (coarse)\\
+    review notes\\
+    provider, model, prompt version,\\ tokens, timestamps, errors\\[3pt]
+    \textbf{Stored at finalisation}\\
+    final course + hash, round count,\\
+    edited after last model call?};
+  \draw[rec, dashed] (r1.east) -| (st.north);
+
+  \node[font=\footnotesize, text=gray, below=1mm of ref, align=center] {limit: 4 model calls\\(configurable)};
+\end{tikzpicture}

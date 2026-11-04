@@ -6,6 +6,8 @@ Status snapshot of the thesis. Durable rules are in [rules.md](rules.md), writin
 
 ## Timeline
 
+The detailed plan lives in [planning/milestones/milestone.md](../planning/milestones/milestone.md) (M-MA-00 … M-MA-11, gates G1–G6, decision log, risk register); the supervisor-facing roadmap is `planning/roadmap.pdf` (source `planning/roadmap/roadmap.tex`, v0.9 of 4 November 2026). That index is the source of truth for dates and statuses; the table below is a short summary.
+
 | Milestone | Target | Status |
 |---|---|---|
 | Thesis registration | Nov/Dec 2026 | open |
@@ -61,6 +63,7 @@ Status snapshot of the thesis. Durable rules are in [rules.md](rules.md), writin
 
 ## Next steps
 
+0. Roadmap v0.9 + milestone system created 2026-11-04 (M-MA-02): self-review, send to supervisor by 9 Nov, G1 meeting by 20 Nov 2026.
 1. Review the Chapter 4 draft; commit everything (including the logo) so CI is green again.
 2. Set up Zotero + Better BibLaTeX; resolve the two `\citeneeded` markers in Ch. 4.
 3. Supervisor meeting: RQ proposal, HITL study scope (participants, ethics), research rubric.
