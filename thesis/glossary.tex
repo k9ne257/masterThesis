@@ -1,8 +1,13 @@
 % =============================================================================
-%  Abbreviations (acro package). Use in text with \ac{LLM}, \acp{LLM} (plural),
-%  \acs{LLM} (short form), \acl{LLM} (long form).
-%  Definitions of concepts belong in the text (Chapter 2), not here.
+%  This file holds two lists:
+%   1. Abbreviations (acro)          -> "List of Abbreviations"
+%   2. Glossary terms (glossaries-extra) -> "Glossary"
 % =============================================================================
+
+% -----------------------------------------------------------------------------
+%  1. Abbreviations. Use in text with \ac{LLM}, \acp{LLM} (plural),
+%     \acs{LLM} (short form), \acl{LLM} (long form).
+% -----------------------------------------------------------------------------
 
 \DeclareAcronym{AI}{short = AI, long = Artificial Intelligence}
 \DeclareAcronym{GenAI}{short = GenAI, long = Generative Artificial Intelligence}
@@ -11,3 +16,22 @@
 \DeclareAcronym{TPACK}{short = TPACK, long = Technological Pedagogical Content Knowledge}
 \DeclareAcronym{ITPACK}{short = I-TPACK, long = Intelligent Technological Pedagogical Content Knowledge}
 \DeclareAcronym{API}{short = API, long = Application Programming Interface}
+
+% -----------------------------------------------------------------------------
+%  2. Glossary: short definitions of key terms, for quick lookup.
+%     The full discussion of a concept still belongs in the text (Chapter 2);
+%     a definition taken from the literature needs a citation:
+%       description={... \autocite{key}.}
+%     Use in text: \gls{key} (lower case), \Gls{key} (sentence start),
+%     \glspl{key} (plural). Every entry defined here is printed, used or not.
+%     Keep entries alphabetical.
+% -----------------------------------------------------------------------------
+
+\newglossaryentry{generation-strategy}{
+  name        = {generation strategy},
+  description = {The method by which \ogun{} turns a course specification and its
+                 source material into course content. Each strategy is implemented
+                 separately so that the strategies can be compared under the same
+                 conditions. This thesis considers \strategy{BASIC},
+                 \strategy{STRUCTURED} and \strategy{MULTI\_STAGE}.},
+}

@@ -33,7 +33,7 @@ MA_notes.gdoc, MA_glossary.gdoc   Google Drive links to the online notes/glossar
 | Tool | Notes |
 |---|---|
 | [MiKTeX](https://miktex.org/) (Windows) | Provides `pdflatex`, `biber`, `latexmk`. Tested with MiKTeX 26.5. |
-| Perl | Needed by `latexmk`. Git Bash ships one; MiKTeX can also use Strawberry Perl. |
+| Perl | Needed by `latexmk`. Install [Strawberry Perl](https://strawberryperl.com/) (`winget install StrawberryPerl.StrawberryPerl`), then restart VS Code. The Perl bundled with Git only works inside Git Bash, not in VS Code or PowerShell. |
 | VS Code + extensions | **LaTeX Workshop** (`James-Yu.latex-workshop`) and **LTeX+** (`ltex-plus.vscode-ltex-plus`). VS Code suggests them when the folder is opened (`.vscode/extensions.json`). |
 | Zotero + Better BibTeX | Reference management, see below. |
 
@@ -65,6 +65,22 @@ To compile only the chapter you're working on, uncomment `\includeonly{...}` in 
 4. Open the preview: **Ctrl+Alt+V**, or the command palette → *LaTeX Workshop: View LaTeX PDF file*, or the "View LaTeX PDF" icon at the top right of the editor. Because the viewer is set to `browser`, the PDF opens in your web browser (served locally by LaTeX Workshop) and refreshes after every build.
 5. SyncTeX: **Ctrl+Alt+J** jumps from the source to the PDF position; **Ctrl+click** in the PDF jumps back to the source.
 6. Errors and warnings appear in the **Problems** panel; the full log is in the LaTeX Workshop output (*View → Output → LaTeX Compiler*).
+
+## Automatic PDF build (GitHub Actions)
+
+`.github/workflows/build-thesis.yml` builds the thesis on GitHub on every push to `main` that changes `thesis/**` (or the workflow itself), and can also be started by hand (**Actions → Build Master's Thesis → Run workflow**). It uses [`xu-cheng/latex-action`](https://github.com/xu-cheng/latex-action) (TeX Live 2026) and runs the same `latexmk` + `thesis/.latexmkrc` as the local build. The job fails if compilation fails or `thesis/build/main.pdf` is missing.
+
+Getting the PDF (you or the supervisor):
+
+1. Repository → **Actions** → **Build Master's Thesis**
+2. Open the latest run with a green check
+3. Under **Artifacts**, download **masterthesis-pdf** (a zip containing `main.pdf`)
+
+Notes:
+
+- The repository is private: the supervisor needs a GitHub account with read access (Settings → Collaborators → add with *Read* role).
+- Artifacts are deleted after 30 days. For a version the supervisor should keep (e.g. a review draft), send the PDF directly or create a GitHub release with it.
+- Changes outside `thesis/` (README, `lit/`, `analysis/`) don't trigger a build.
 
 ## Bibliography management (Zotero + Better BibTeX)
 
@@ -101,6 +117,7 @@ Use the Better BibTeX citation keys in `lit/literature-matrix.md` too, so matrix
   Reference with `\cref{fig:my-figure}`.
 - **Table**: use `booktabs` (`\toprule`, `\midrule`, `\bottomrule`) and `siunitx` (`S` columns) for numbers; larger tables can live in `thesis/tables/` and be included with `\input{tables/...}`.
 - **Abbreviation**: add `\DeclareAcronym{...}` to `thesis/glossary.tex`, use `\ac{...}` in the text.
+- **Glossary term (definition)**: add `\newglossaryentry{key}{name={...}, description={...}}` to `thesis/glossary.tex` (alphabetical; cite the source if the definition comes from the literature), use `\gls{key}` / `\Gls{key}` in the text. All defined entries are printed in the "Glossary" chapter; no extra build step is needed.
 - **Placeholder/TODO**: `\placeholder{...}` or `\todo{...}`. To hide them all in the final version, add `disable` to the `todonotes` options in `config/packages.tex`.
 - **Code/prompt listing**: `\begin{lstlisting}[style=prompt] ... \end{lstlisting}` or `\lstinputlisting[language=json]{file}`.
 
@@ -119,6 +136,7 @@ See `analysis/README.md`. In short: real Ogun exports go to `analysis/data/`, sc
 
 | Symptom | Cause / fix |
 |---|---|
+| `MiKTeX could not find the script engine 'perl'` | Perl isn't on the Windows PATH. Install Strawberry Perl (see *Required tooling*), then restart VS Code completely so it picks up the new PATH. Check with `perl --version` in PowerShell. |
 | `! LaTeX Error: File 'xyz.sty' not found.` | Missing package. Enable on-the-fly installation in MiKTeX Console, or install it there (Packages tab). If it says the *package database is locked*, another MiKTeX process (Console, update) is running; wait for it to finish. |
 | `error while loading shared libraries: MiKTeX...dll` | A MiKTeX update is in progress and is replacing binaries. Wait until it finishes, then rebuild. |
 | Citations show as **bold keys** or `[?]` | Biber hasn't run or failed. Run `latexmk -pdf main.tex` again and check `build/main.blg`. |

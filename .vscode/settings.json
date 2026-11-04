@@ -49,12 +49,22 @@
   // ---------------------------------------------------------------------------
   "ltex.language": "en-US",
   "ltex.enabled": ["latex", "markdown"],
+  // Project words LTeX+ should not flag as spelling mistakes
+  "ltex.dictionary": {
+    "en-US": [
+      "Ogun", "Medivio", "Kollmann", "MiKTeX", "LTeX", "pdfLaTeX", "BibLaTeX", "biblatex",
+      "Biber", "biber", "latexmk", "SyncTeX", "Zotero", "masterthesis-pdf", "MSc"
+    ]
+  },
   "ltex.latex.commands": {
     "\\placeholder{}": "ignore",
     "\\todo{}": "ignore",
     "\\code{}": "dummy",
     "\\strategy{}": "dummy",
-    "\\ogun": "dummy"
+    "\\ogun": "dummy",
+    "\\gls{}": "dummy",
+    "\\Gls{}": "dummy",
+    "\\glspl{}": "dummy"
   },
 
   "files.exclude": {

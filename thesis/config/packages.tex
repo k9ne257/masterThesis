@@ -10,7 +10,7 @@
 \usepackage{lmodern}
 % ngerman is loaded only for the declaration (wording taken from the HHU template).
 % The last option is the main document language.
-\usepackage[ngerman, english]{babel}
+\usepackage[ngerman, british]{babel}   % British spelling, hyphenation and date format
 \usepackage{csquotes}
 \usepackage{microtype}
 
@@ -79,6 +79,15 @@
 \usepackage[hidelinks, pdfusetitle]{hyperref}
 \usepackage{bookmark}
 \usepackage[capitalise, noabbrev]{cleveref}
+
+% --- Glossary (term definitions) ------------------------------------------------------------
+% Printed with \printunsrtglossary: no makeglossaries/bib2gls step, latexmk stays unchanged.
+% Must be loaded after hyperref. Abbreviations stay with acro (below).
+\usepackage[
+  style=altlist,      % term on its own line, definition indented below
+  toc=true,           % glossary appears in the table of contents
+  nonumberlist,       % no page lists (none without an indexing step anyway)
+]{glossaries-extra}
 
 % --- Abbreviations -----------------------------------------------------------------------
 \usepackage{acro}
