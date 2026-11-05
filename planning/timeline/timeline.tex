@@ -1,0 +1,322 @@
+% =============================================================================
+%  Month-by-month timeline forecast for the MSc thesis (October 2026 - March 2027).
+%  Build (from planning/timeline/):  latexmk -pdf timeline.tex
+%  -> build/timeline.pdf, copied to planning/timeline.pdf (see .latexmkrc).
+%  Source of truth for dates and statuses: planning/milestones/milestone.md.
+%  Keep this file, the roadmap and the milestone index in sync.
+% =============================================================================
+\documentclass[10pt, a4paper, landscape, parskip=half-]{scrartcl}
+
+% --- Fonts, language ------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[british]{babel}
+\usepackage{csquotes}
+\usepackage{microtype}
+\usepackage{amssymb}
+\renewcommand{\familydefault}{\sfdefault}
+
+% --- Layout --------------------------------------------------------------------
+\usepackage[a4paper, landscape, left=1.4cm, right=1.4cm, top=1.2cm, bottom=1.3cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[shortlabels]{enumitem}
+\usepackage{scrlayer-scrpage}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\ifoot{\scriptsize Thesis timeline v0.9 \textperiodcentered{} forecast as of 5 November 2026 \textperiodcentered{}
+  all dates provisional until the supervisor gates \textperiodcentered{} source: \texttt{planning/milestones/milestone.md}}
+\ofoot{\scriptsize\thepage}
+
+% --- Colours (same as the roadmap) ------------------------------------------------
+\definecolor{ink}{RGB}{24,46,82}
+\definecolor{wsA}{RGB}{45,98,163}     % scientific research
+\definecolor{wsB}{RGB}{201,121,32}    % experimental software
+\definecolor{wsC}{RGB}{58,128,82}     % thesis documentation
+\definecolor{gate}{RGB}{176,38,52}    % supervisor gates
+\definecolor{soft}{RGB}{241,244,249}
+\definecolor{rule}{RGB}{190,200,215}
+\definecolor{past}{RGB}{125,125,125}  % retrospective month
+
+% --- Graphics --------------------------------------------------------------------
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc, patterns, shapes.geometric}
+\usepackage{pgfcalendar}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Thesis Timeline: Month-by-Month Forecast},
+  pdfauthor={Aaron Agyeman Duah Frey}, pdfsubject={Timeline forecast, version 0.9}}
+
+% --- Date helper: x position (cm) of an ISO date, measured from 1 October 2026 ---
+\newcommand{\dayw}{0.134}             % cm per day (182 days -> about 24.4 cm)
+\newcount\jzero \newcount\jtmp
+\pgfcalendardatetojulian{2026-10-01}{\jzero}
+\newcommand{\setx}[2]{% #1 = ISO date, #2 = macro receiving the x position
+  \pgfcalendardatetojulian{#1}{\jtmp}\advance\jtmp by -\jzero
+  \pgfmathsetmacro#2{\the\jtmp*\dayw}}
+
+% Bar from #1 (inclusive) to #2 (exclusive) at height #3 with style #4 and label #5
+\newcommand{\phase}[5]{%
+  \setx{#1}{\xa}\setx{#2}{\xb}%
+  \fill[#4, rounded corners=1.2pt] (\xa,#3) rectangle (\xb,#3+0.52);
+  \node[font=\scriptsize\bfseries, text=white, align=center] at ({(\xa+\xb)/2},#3+0.26) {#5};}
+
+% Gate diamond on date #1 with label #2 at label level #3 (cm below the gate row)
+\newcommand{\gatemark}[3]{%
+  \setx{#1}{\xa}%
+  \draw[gate!60, thin] (\xa,-0.42) -- (\xa,-0.42-#3+0.18);
+  \node[diamond, fill=gate, inner sep=0pt, minimum size=7pt] at (\xa,-0.42) {};
+  \node[font=\tiny\bfseries, text=gate, align=center, anchor=north] at (\xa,-0.42-#3+0.18) {#2};}
+
+% Other key date (black triangle) on #1, label #2, level #3
+\newcommand{\keymark}[3]{%
+  \setx{#1}{\xa}%
+  \draw[black!40, thin] (\xa,-0.42) -- (\xa,-0.42-#3+0.18);
+  \node[regular polygon, regular polygon sides=3, shape border rotate=180, fill=black!70,
+        inner sep=0pt, minimum size=6.5pt] at (\xa,-0.42) {};
+  \node[font=\tiny, text=black!75, align=center, anchor=north] at (\xa,-0.42-#3+0.18) {#2};}
+
+% --- Month cards -------------------------------------------------------------------
+\newtcolorbox{monthcard}[3]{% #1 title, #2 tag, #3 colour
+  enhanced, colback=white, colframe=#3, boxrule=0.6pt, arc=2pt,
+  left=3pt, right=3pt, top=2pt, bottom=2pt,
+  title={\textbf{#1}\hfill{\scriptsize #2}}, fonttitle=\small, coltitle=white, colbacktitle=#3,
+  toptitle=1pt, bottomtitle=1pt, fontupper=\footnotesize, before upper=\raggedright}
+\newcommand{\cardhead}[1]{\par\smallskip{\color{ink}\textbf{#1}}\par}
+\setlist[itemize]{leftmargin=8pt, itemsep=0.5pt, topsep=1pt, parsep=0pt, label={\color{black!55}\textbullet}}
+\newcommand{\when}[1]{\textbf{#1}}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+% =============================================================================
+%  Page 1: strip + month cards
+% =============================================================================
+{\color{ink}\Large\textbf{Thesis Timeline: Month-by-Month Forecast}}\hfill
+{\small\color{ink!80}MSc Computer Science, HHU Düsseldorf \textperiodcentered{} Aaron Agyeman Duah Frey}\\[1pt]
+{\small Design and Evaluation of an LLM-Based Teacher-Focused Educational Content Authoring System
+\textit{(provisional working title)} \textperiodcentered{} October 2026 -- March 2027}
+
+\vspace{4pt}
+\begin{center}
+\begin{tikzpicture}
+  % ---- month grid and labels --------------------------------------------------
+  \foreach \d/\m in {2026-10-01/October 2026, 2026-11-01/November 2026, 2026-12-01/December 2026,
+                     2027-01-01/January 2027, 2027-02-01/February 2027, 2027-03-01/March 2027} {
+    \setx{\d}{\xa}
+    \draw[black!18] (\xa,-1.35) -- (\xa,1.75);
+    \node[font=\scriptsize\bfseries, text=ink, anchor=west] at (\xa+0.08,1.55) {\m};
+  }
+  \setx{2027-04-01}{\xe}
+  \draw[black!18] (\xe,-1.35) -- (\xe,1.75);
+  \draw[black!35] (0,1.3) -- (\xe,1.3);
+
+  % ---- holidays / reduced capacity (shaded behind everything) -----------------
+  \setx{2026-12-21}{\xa}\setx{2027-01-04}{\xb}
+  \fill[black!7] (\xa,-0.2) rectangle (\xb,1.3);
+  \node[font=\tiny, text=black!55] at ({(\xa+\xb)/2},1.22) {holidays};
+  \setx{2027-03-26}{\xa}\setx{2027-03-30}{\xb}
+  \fill[black!7] (\xa,-0.2) rectangle (\xb,1.3);
+  \node[font=\tiny, text=black!55] at ({(\xa+\xb)/2},1.22) {Easter};
+
+  % ---- row labels ---------------------------------------------------------------
+  \node[font=\tiny, text=black!60, anchor=east] at (-0.08,0.86) {main focus};
+  \node[font=\tiny, text=black!60, anchor=east] at (-0.08,0.18) {writing};
+  \node[font=\tiny, text=black!60, anchor=east] at (-0.08,-0.42) {gates \& dates};
+
+  % ---- main focus (simplified, non-overlapping) ----------------------------------
+  \phase{2026-10-01}{2026-11-21}{0.6}{past!80}{Initiation \& roadmap}
+  \phase{2026-11-21}{2026-12-19}{0.6}{wsA}{Literature, RQs \& design}
+  \phase{2026-12-19}{2027-01-23}{0.6}{wsB}{Ogun prototype \& pilot}
+  \phase{2027-01-23}{2027-02-20}{0.6}{wsA!85!black}{Main study}
+  \phase{2027-02-20}{2027-03-08}{0.6}{wsA!60!black}{Analysis}
+  \phase{2027-03-08}{2027-04-01}{0.6}{wsC!80!black}{Final review}
+
+  % ---- writing (continuous) ------------------------------------------------------
+  \phase{2026-11-04}{2027-03-25}{-0.08}{wsC}{Thesis writing runs in parallel (complete draft 8 Mar)}
+
+  % ---- gate row -----------------------------------------------------------------
+  \draw[black!30] (0,-0.42) -- (\xe,-0.42);
+  \gatemark{2026-11-20}{G1 roadmap\\20 Nov}{0.35}
+  \gatemark{2026-12-11}{G2 RQs\\11 Dec}{0.35}
+  \gatemark{2026-12-18}{G3 method\\18 Dec}{0.95}
+  \gatemark{2027-01-22}{G4 pilot go\\22 Jan}{0.35}
+  \gatemark{2027-03-05}{G5 results\\5 Mar}{0.35}
+  \gatemark{2027-03-12}{G6 review\\8--17 Mar}{0.95}
+  \keymark{2026-10-08}{kick-off\\8 Oct}{0.35}
+  \keymark{2027-01-08}{Ogun ready\\8 Jan}{0.95}
+  \keymark{2027-02-19}{data lock\\19 Feb}{0.35}
+  \setx{2027-03-24}{\xa}
+  \draw[wsC!80!black, thin] (\xa,-0.42) -- (\xa,-0.42-0.35+0.18);
+  \node[star, star points=5, fill=wsC!80!black, inner sep=0pt, minimum size=9pt] at (\xa,-0.42) {};
+  \node[font=\tiny\bfseries, text=wsC!70!black, align=center, anchor=north] at (\xa,-0.42-0.35+0.18) {submit\\24 Mar};
+
+  % ---- today ----------------------------------------------------------------------
+  \setx{2026-11-05}{\xa}
+  \draw[gate, thick, dash pattern=on 2pt off 1.5pt] (\xa,-0.2) -- (\xa,1.3);
+  \node[font=\tiny\bfseries, text=gate, fill=white, inner sep=0.6pt] at (\xa,1.22) {today};
+\end{tikzpicture}
+\end{center}
+
+\vspace{-4pt}
+\begin{tcbraster}[raster columns=6, raster equal height, raster column skip=4pt]
+% ---------------------------------------------------------------- October
+\begin{monthcard}{October 2026}{retrospective}{past}
+\cardhead{Focus} Getting started: topic direction and first literature.
+\cardhead{What happened}
+\begin{itemize}
+  \item \when{8 Oct} initial supervisor meeting: prepare a research roadmap (reported; minutes still to be written)
+  \item Direction: teacher-focused generative AI, \textsf{Ogun} as the experimental platform
+  \item From \when{13 Oct}: six seed papers collected (e.g.\ Shiksha Copilot, FACET, LessonBuilder)
+\end{itemize}
+\cardhead{End of month}
+Direction agreed; nothing formal (examiners, registration) settled yet.
+\end{monthcard}
+% ---------------------------------------------------------------- November
+\begin{monthcard}{November 2026}{current month}{gate!85!black}
+\cardhead{Focus} Roadmap approval and the formal basis.
+\cardhead{Planned}
+\begin{itemize}
+  \item \when{4 Nov} roadmap and milestone plan drafted; Ch.\,3 and Ch.\,4 first drafts exist
+  \item \when{9 Nov} send roadmap; commit missing files so the CI build is green
+  \item \when{from 9 Nov} structured literature search
+  \item \when{13 Nov} landscape scan incl.\ LLM-as-a-judge studies
+  \item \when{by 20 Nov} examiners confirmed, registration rules clarified
+  \item \when{20 Nov} \textcolor{gate}{\textbf{G1}} roadmap review
+  \item \when{from 23 Nov} research questions and methodology
+\end{itemize}
+\cardhead{End of month}
+Roadmap v1.0 agreed; formal requirements documented; literature screening under way.
+\end{monthcard}
+% ---------------------------------------------------------------- December
+\begin{monthcard}{December 2026}{forecast}{wsA}
+\cardhead{Focus} Fix the research questions and write the protocol.
+\cardhead{Planned}
+\begin{itemize}
+  \item \when{4 Dec} literature review: 20--30 papers, gap statement
+  \item \when{early Dec} ethics question asked; rater recruitment starts; first live LLM-judge run in Ogun
+  \item \when{11 Dec} \textcolor{gate}{\textbf{G2}} RQs and scope; then registration (timing agreed at G1)
+  \item \when{18 Dec} \textcolor{gate}{\textbf{G3}} protocol, rubric, analysis plan
+  \item Ch.\,3 v2, Ch.\,1 v1, Ch.\,2 draft
+  \item \when{21 Dec -- 3 Jan} reduced capacity
+\end{itemize}
+\cardhead{End of month}
+Approved RQs, written protocol, ethics route known, raters contacted.
+\end{monthcard}
+% ---------------------------------------------------------------- January
+\begin{monthcard}{January 2027}{forecast}{wsB}
+\cardhead{Focus} Make Ogun research-ready and test everything in a pilot.
+\cardhead{Planned}
+\begin{itemize}
+  \item \when{8 Jan} Ogun feature-complete, end-to-end dry run (G3 fallback date)
+  \item \when{11--22 Jan} pilot: rater calibration, judge stability, cost, final sample size
+  \item \when{15 Jan} Ch.\,5 methodology draft
+  \item \when{22 Jan} \textcolor{gate}{\textbf{G4}} go/no-go; protocol and Ogun commit frozen; optional HITL study in or out
+  \item \when{from 25 Jan} main generation and judging runs
+\end{itemize}
+\cardhead{End of month}
+Main study running under a frozen protocol; Ch.\,4 updated to the frozen commit.
+\end{monthcard}
+% ---------------------------------------------------------------- February
+\begin{monthcard}{February 2027}{forecast}{wsA!85!black}
+\cardhead{Focus} Collect the data, then start the analysis.
+\cardhead{Planned}
+\begin{itemize}
+  \item \when{by 5 Feb} all generation and judge runs done
+  \item \when{1--19 Feb} blinded human ratings
+  \item \when{8 Feb} Rosenmontag (lower availability)
+  \item \when{from 8 Feb} analysis scripts finished on pilot data
+  \item \when{19 Feb} data lock (contingency until 26 Feb)
+  \item Confirmatory analysis; Ch.\,6 results drafting begins
+\end{itemize}
+\cardhead{End of month}
+Locked dataset; first result tables and figures generated by scripts.
+\end{monthcard}
+% ---------------------------------------------------------------- March
+\begin{monthcard}{March 2027}{forecast}{wsC!80!black}
+\cardhead{Focus} Interpret, finish and submit.
+\cardhead{Planned}
+\begin{itemize}
+  \item \when{5 Mar} \textcolor{gate}{\textbf{G5}} results interpretation
+  \item \when{8 Mar} complete draft; \textcolor{gate}{\textbf{G6}} review 8--17 Mar
+  \item \when{15--23 Mar} revisions, reproducibility and formal checks
+  \item \when{24 Mar} submission target
+  \item \when{26--29 Mar} Easter; buffer until 31 Mar
+\end{itemize}
+\cardhead{End of month}
+Thesis submitted.
+\end{monthcard}
+\end{tcbraster}
+
+% =============================================================================
+%  Page 2: forecast table
+% =============================================================================
+\newpage
+{\color{ink}\large\textbf{What should be true at the end of each month}}
+
+{\small A month is on track when the state in the second column is reached. If it is not, the
+\enquote{watch-outs} column names the most likely reason, and the fallback plan in the milestone
+index applies (reduce scope before reducing rigour).}
+
+\vspace{2pt}
+{\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}L{2.5cm} Y Y Y L{4.6cm}@{}}
+  \toprule
+  \textbf{Month} & \textbf{Expected state at month end} & \textbf{Thesis writing} & \textbf{Watch-outs} & \textbf{Needed from the supervisor} \\
+  \midrule
+  \textcolor{past}{\textbf{October 2026}}\newline\scriptsize retrospective
+    & Topic direction agreed; roadmap requested; seed literature collected
+    & none yet (repository and first drafts created on 4 Nov)
+    & meeting outcome not documented
+    & initial meeting (held 8 Oct) \\
+  \textcolor{gate}{\textbf{November 2026}}\newline\scriptsize current month
+    & Roadmap v1.0 agreed; examiners confirmed; registration and submission rules documented; literature search protocol in use
+    & Ch.\,3 and Ch.\,4 first drafts exist; Ch.\,3 revision starts
+    & feedback on the roadmap arrives late; formal rules stay unclear
+    & \textbf{G1} roadmap feedback; examiner confirmation; registration timing \\
+  \textbf{December 2026}
+    & RQs and scope approved; registration done or scheduled; protocol, rubric and analysis plan v1.0; ethics route known; raters contacted
+    & Ch.\,3 v2 (full sample), Ch.\,1 v1, Ch.\,2 draft
+    & ethics answer late; too few raters; holidays shorten the month
+    & \textbf{G2} RQ approval; \textbf{G3} methodology review; advice on ethics and raters \\
+  \textbf{January 2027}
+    & Ogun research prototype feature-complete and frozen; pilot done; final sample size set; main runs started
+    & Ch.\,5 methodology v1.0 / v1.1; Ch.\,4 updated to the frozen commit
+    & Ogun infrastructure not ready; poor agreement between raters in the pilot
+    & \textbf{G4} go/no-go for the main study \\
+  \textbf{February 2027}
+    & All runs and ratings collected; dataset locked; analysis scripts run on the real data
+    & Ch.\,5 as conducted; Ch.\,6 results drafting starts
+    & raters late; temptation to change the design after seeing data
+    & short status update at the data lock \\
+  \textbf{March 2027}
+    & Results interpreted; complete draft reviewed; thesis submitted on 24 March
+    & Ch.\,6--8, abstract, appendix; final revisions
+    & no review slot in March; office closures around Easter
+    & \textbf{G5} results interpretation; \textbf{G6} final draft review \\
+  \bottomrule
+\end{tabularx}}
+
+\vspace{6pt}
+\begin{tcolorbox}[enhanced, colback=soft, colframe=rule, boxrule=0.5pt, arc=1.5pt, left=6pt, right=6pt,
+  top=3pt, bottom=3pt, fontupper=\small]
+\textbf{How to read this forecast.}
+\begin{itemize}[leftmargin=10pt, label={\textbullet}]
+  \item Only October is retrospective. Every later month is a forecast, made on 5 November 2026, before any
+        research question, method or date has been approved.
+  \item The \enquote{main focus} bar on page 1 simplifies the plan; in the detailed plan the phases overlap
+        (e.g.\ the literature review runs alongside the roadmap, and analysis scripts are written during data collection).
+  \item The critical chain is the human raters: recruitment in December, calibration in January, ratings in February.
+  \item Buffers: 21 Dec -- 3 Jan is planned as reduced capacity, 22--26 Feb is a contingency week, and 25--31 Mar is the
+        submission buffer. The formal deadline after registration is a further margin but is not planned in.
+  \item Detailed tasks, acceptance criteria and risks: \texttt{planning/milestones/milestone.md} and \texttt{M-MA-00} \ldots{}
+        \texttt{M-MA-11}; the supervisor summary is \texttt{planning/roadmap.pdf}.
+\end{itemize}
+\end{tcolorbox}
+
+\end{document}

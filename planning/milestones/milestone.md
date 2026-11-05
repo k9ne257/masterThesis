@@ -1,6 +1,6 @@
 # Master's Thesis — Milestone Index & Progress Tracker
 
-This is the single source of truth for thesis progress. The detailed specifications are in the `M-MA-*.md` files in this folder, and the supervisor-facing summary is in [`../roadmap.pdf`](../roadmap.pdf) (source: [`../roadmap/roadmap.tex`](../roadmap/roadmap.tex)). The moving project state for AI assistants stays in [`../../ai/current-state.md`](../../ai/current-state.md).
+This is the single source of truth for thesis progress. The detailed specifications are in the `M-MA-*.md` files in this folder, and the supervisor-facing summary is in [`../roadmap.pdf`](../roadmap.pdf) (source: [`../roadmap/roadmap.tex`](../roadmap/roadmap.tex)). A month-by-month forecast is in [`../timeline.pdf`](../timeline.pdf) (source: [`../timeline/timeline.tex`](../timeline/timeline.tex)); keep its dates in sync with §3. The moving project state for AI assistants stays in [`../../ai/current-state.md`](../../ai/current-state.md).
 
 **Last updated:** 4 November 2026 · **Roadmap version:** 0.9 (draft for G1)
 
