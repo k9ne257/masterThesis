@@ -34,7 +34,7 @@ Durable rules and working approaches for this thesis, for both the author and AI
 ## 4. Research approach
 
 - Topic: teacher-centred, source-grounded generative AI for educational content authoring. **Ogun** (AI course-generation engine, Medivio Academy is one consumer) is the research apparatus.
-- Ogun code: `C:\Users\Studium\Documents\medivio\` worktrees `medivio-ogun` (main), `ogun-courses` (course generation), `ogun-ai` (observability/evaluation; specs `013` research design, `014` LLM-judge evaluation). Read those specs and `backend/ai/current-state.md` before advising on methodology.
+- Ogun code: `C:\Users\Studium\Documents\webfreyServices\ogun\` (moved from `Documents\medivio\` before 17 November 2026) worktrees `medivio-ogun` (main), `ogun-courses` (course generation), `ogun-ai` (observability/evaluation; specs `013` research design, `014` LLM-judge evaluation). Read those specs and `backend/ai/current-state.md` before advising on methodology.
 - Compared generation strategies: V1 BASIC, V2 STRUCTURED, V3 MULTI_STAGE (now human-in-the-loop refinement).
 - Outcomes: **system** (faithfulness, coverage, LLM-judge agreement, cost) and **teacher** (acceptance/edit rate, interventions, trust, perceived control, time saved).
 - Five literature streams: (1) teacher-centred GenAI / human–AI collaboration, (2) AI-supported instructional design, (3) teacher agency & human-in-the-loop, (4) content quality, LLM-as-judge, human evaluation, (5) teacher–AI interaction.

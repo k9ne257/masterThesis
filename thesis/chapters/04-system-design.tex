@@ -3,7 +3,9 @@
 % Chapter 4 -- first draft (2026-11-04), written from a read-only audit of the
 % Ogun repositories. Evidence for every implementation claim: ai/ogun-audit.md.
 % Audited state: feature/ogun-ai @ c25b368 (evaluation), feature/course-generation
-% @ a0980c6 (checkpoints), main @ 3e339a3. Update when the branches are merged.
+% @ a0980c6 (checkpoints), main @ 3e339a3. Evaluation subsystem (§4.7) and model
+% defaults re-audited on 2026-11-17 against feature/ogun-ai @ 205381f (repos now under
+% Documents/webfreyServices/ogun/). Update when the branches are merged.
 % Style: ai/writing-style.md (voice of the author's Bachelor's thesis).
 % -----------------------------------------------------------------------------
 \chapter{Design and Implementation of \ogun{}}
@@ -105,8 +107,11 @@ The following tools were employed to implement \ogun{}. The backend was written 
 \textbf{Java 21} with \textbf{Spring Boot 4}, which provides the web layer, dependency injection,
 asynchronous execution and data access. \textbf{Spring AI 2.0} was used as the integration layer
 for language models; it offers a common chat interface for several providers and converts model
-responses into typed Java objects. Through it, \textbf{Google Gemini} (default model
-\code{gemini-3.5-flash-lite}) and \textbf{OpenAI} models were connected. Persistence relies on
+responses into typed Java objects. Through it, \textbf{Google Gemini} and \textbf{OpenAI} models
+were connected for generation; the configured default generation model is a Gemini model
+(\code{gemini-3.5-flash-lite} on \code{main}, \code{gemini-4-hydrogen} on the evaluation branch
+since 17 November 2026). For the \ac{LLM} judge, OpenAI, Gemini, \textbf{GroqCloud} and a local
+\textbf{Ollama} server can be addressed (\cref{sec:system:evaluation}). Persistence relies on
 the \textbf{\ac{JPA}} with \textbf{Hibernate} on a \textbf{MySQL 8.4} database. Uploaded source
 files are stored in \textbf{MinIO}, an object store compatible with the Amazon S3 interface,
 accessed through the \textbf{AWS SDK for Java}. Text is extracted from \ac{PDF} files with
@@ -404,6 +409,8 @@ assembled prompt; the prompt can be reconstructed from the stored template refer
 specification and source evidence and, for refinement rounds, the stored round inputs.
 \verifyimpl{Confirm by a reconstruction test that the assembled prompt can be rebuilt byte for byte
 from stored evidence, including the appended format instruction of the Spring AI version in use.}
+The judge prompt of the evaluation subsystem is built in the same way and is described in
+\cref{sec:system:judge-prompt}.
 
 \subsection{Model Integration}
 \label{sec:system:model-integration}
@@ -424,8 +431,12 @@ no usage, the fields remain empty.
 
 The system does not set sampling parameters such as temperature or a random seed for generation;
 the providers' default values apply. Repeated generations from the same input can therefore
-differ. Monetary cost is not recorded: the system stores tokens, and pricing per model is planned
-but not implemented. \verifyimpl{Decide whether temperature/seed are pinned for the experiments
+differ. For OpenAI models a fixed reasoning effort is configured (\code{minimal} on the evaluation
+branch since 17 November 2026, previously \code{none}); a run records the model, but not the
+reasoning effort, so runs from before and after such a change cannot be told apart by their stored
+settings alone. Monetary cost is not recorded: the system stores tokens, and pricing per model is
+planned but not implemented. Cost figures for the thesis therefore have to be computed outside
+\ogun{} from recorded tokens and dated price lists. \verifyimpl{Decide whether temperature/seed are pinned for the experiments
 in \cref{ch:method}; this needs a code change in \ogun{}.}
 
 % =============================================================================
@@ -518,60 +529,124 @@ changes; \cref{ch:method} returns to them.
 \section{Evaluation Architecture}
 \label{sec:system:evaluation}
 
-The evaluation subsystem judges the quality of a generated course. It is implemented on the
-evaluation branch only and has been exercised by automated tests, but not yet against a real
-judge model. \verifyimpl{Run the first real judge evaluation and confirm the default judge model
-name.}
+The evaluation subsystem judges the quality of a generated course against a versioned rubric. It
+is implemented on the evaluation branch only. Until 17 November 2026 it had been exercised by
+automated tests alone; on that date the judge was called against real models for the first time, on
+a single generation run (\cref{sec:system:evaluation:smoke}). This section describes the
+implemented subsystem; \cref{tab:system:eval-trace} at the end separates what it records today
+from what the experiments in \cref{ch:method} additionally require. \verifyimpl{Re-audit this
+section against the frozen research commit (decision D-16); the description reflects
+\code{feature/ogun-ai} at commit \code{205381f} of 17 November 2026.}
 
 \subsection{Evaluations Separate from Generation}
 
 A quality judgement is stored as a \code{GenerationEvaluation}, separate from the
 \code{GenerationRun} it judges, never as a column on the run. One run can have any number of
-evaluations, by the same or by different judges, and each evaluation becomes immutable once it
-has finished. Every evaluation records which judge provider and model it used (requested and
-reported), the judge settings, the version and hash of the judge prompt, the rubric key, version
-and hash, and the hashes of the evidence it was shown. Each rubric dimension is stored as an
-\code{EvaluationScore}; a missing score means the dimension did not apply.
+evaluations, by the same or by different evaluators, and none is ever overwritten: an evaluation
+passes through the statuses \code{PENDING}, \code{RUNNING} and either \code{COMPLETED} or
+\code{FAILED}, and the two terminal statuses cannot be left. Judging the same run again therefore
+creates a new evaluation, which is what makes repeated judgements of identical material possible.
+Each evaluation records:
+
+\begin{itemize}
+  \item \textbf{Evaluator identity:} the evaluator type (\code{LLM\_JUDGE} or \code{HUMAN}); for a
+        judge its provider key, the requested model, the model name reported by the provider, the
+        call settings actually used, the judge prompt version and the hash of the judge prompt
+        template; for a human a pseudonymous reviewer reference and role.
+  \item \textbf{Rubric identity:} rubric key, version, hash and purpose.
+  \item \textbf{Pinned evidence:} the hashes of the judged artefact, of the source evidence set and
+        of the specification, copied when the evaluation is created, and the number of source
+        characters that were available and that were actually shown to the judge.
+  \item \textbf{Result:} one \code{EvaluationScore} per rubric dimension with its score (or
+        \emph{not applicable}) and a short rationale; an overall score computed by \ogun{}; a
+        summary; and structured feedback with strengths, weaknesses and located flags.
+  \item \textbf{Telemetry and failure:} input, output and total tokens as reported, latency,
+        creation, start and completion timestamps, and for a failed evaluation a failure category
+        and message.
+\end{itemize}
 
 \subsection{Versioned Rubrics}
 
 Rubrics are \ac{JSON} files in the backend's resources, listed in a manifest together with the
 \ac{SHA} hash of each file. At start-up the \code{RubricRegistry} recomputes every hash and
 refuses to start if a released rubric file was changed; a changed rubric must be released as a new
-version. This guarantees that scores recorded under one rubric version always refer to the same
-criteria. The only rubric released so far, \code{ogun-course-quality} version~1, is a product
-rubric with six dimensions, each scored as an integer from 1 to 5 (\cref{tab:system:rubric}).
-The overall score is computed by \ogun{}, not by the judge, as the weighted mean over the scored
-dimensions. A rubric designed for the research questions of this thesis does not exist yet.
-\placeholder{Decide whether the thesis uses the product rubric or a dedicated research rubric
-(\cref{sec:method:evaluation-rubrics}).}
+version. Every rubric carries a \emph{purpose}: \code{PRODUCT} for product monitoring,
+\code{RESEARCH} for a research methodology and \code{EXPERIMENT} for one controlled experiment. The
+purpose only labels and filters; all rubrics run through the same engine.
+
+The only rubric released so far, \code{ogun-course-quality} version~1, is a product rubric with six
+dimensions (\cref{tab:system:rubric}). Each dimension has a guiding question and is scored as an
+integer from 1 to 5, higher being better. Descriptive \emph{anchors} are given for the scale points
+1, 3 and 5 only; the judge is instructed that the scores 2 and 4 lie between the neighbouring
+anchors. For example, source grounding is anchored at 5 by \enquote{every factual statement is
+supported by the sources or is clearly general framing; nothing contradicts them; every citation is
+real and fitting}. A dimension may be marked \emph{not applicable} only if the rubric names a
+condition for it; in version~1 this holds for source grounding alone, when a run received no
+source text. The rubric further defines six flag types (for example \code{UNSUPPORTED\_CLAIM},
+\code{FABRICATED\_CITATION} and \code{SAFETY\_CONCERN}) and instructions for the judge, among them
+that a statement missing from the sources is unsupported rather than false, and that the judge
+must not use its own medical knowledge to decide whether a statement is correct.
 
 \begin{table}[htbp]
   \centering
-  \caption{Dimensions and weights of the rubric \code{ogun-course-quality}, version 1.}
+  \caption{Dimensions and weights of the rubric \code{ogun-course-quality}, version 1. All
+    dimensions use the integer scale 1--5 with anchors at 1, 3 and 5.}
   \label{tab:system:rubric}
-  \begin{tabular}{lS[table-format=1.2]}
+  \begin{tabular}{lS[table-format=1.2]l}
     \toprule
-    Dimension & {Weight} \\
+    Dimension & {Weight} & Not applicable allowed \\
     \midrule
-    Source grounding          & 0.25 \\
-    Objective coverage        & 0.20 \\
-    Specification adherence   & 0.15 \\
-    Clarity                   & 0.15 \\
-    Level appropriateness     & 0.15 \\
-    Structure and progression & 0.10 \\
+    Source grounding          & 0.25 & if the run had no source text \\
+    Objective coverage        & 0.20 & no \\
+    Specification adherence   & 0.15 & no \\
+    Clarity                   & 0.15 & no \\
+    Level appropriateness     & 0.15 & no \\
+    Structure and progression & 0.10 & no \\
     \bottomrule
   \end{tabular}
 \end{table}
 
+The overall score is computed by \ogun{}, never by the judge. With $D_s$ the set of dimensions that
+received a score, $s_d$ the score and $w_d$ the weight of dimension $d$, it is the weighted mean
+\begin{equation}
+  \bar{s} = \frac{\sum_{d \in D_s} w_d \, s_d}{\sum_{d \in D_s} w_d},
+  \label{eq:system:overall}
+\end{equation}
+rounded to three decimal places, so that the weights are renormalised when a dimension is not
+applicable. The same scores under the same rubric version always yield the same overall score.
+The source code treats the scores as ordinal and states that means are descriptive; no interval
+interpretation is built into the system. The rubric is described by its own documentation as a
+product rubric that is \enquote{not a clinical validation and not a thesis-specific rubric}. A
+research rubric for this thesis has not been created (\cref{sec:method:evaluation-rubrics}).
+
 \subsection{The LLM Judge}
 
-The \textbf{\textit{LLM-as-a-judge}} approach uses a language model to rate the output of another
-model against given criteria. \citeneeded{LLM-as-a-judge, e.g. Zheng et al.\ 2023, and a survey
-of its biases} In \ogun{} the judge is accessed through the provider-neutral interface
-\code{JudgeClient}, analogous to \code{AiClient}. One implementation exists,
-\code{OpenAiJudgeClient}, which requests output that conforms to a \ac{JSON} schema and disables
-automatic retries. \Cref{fig:system:evaluation} shows the evaluation pipeline.
+The judge is accessed through the provider-neutral interface \code{JudgeClient}, analogous to
+\code{AiClient} for generation. Four adapters exist: \code{OpenAiJudgeClient} calls OpenAI, and
+the classes \code{GroqJudgeClient}, \code{OllamaJudgeClient} and \code{GeminiJudgeClient} call
+GroqCloud, a local Ollama server and Google Gemini through the OpenAI-compatible interfaces that
+these providers offer. All four share one abstract base class, \code{OpenAiProtocolJudgeClient}, which contains the
+call itself, the structured-output request, the timeout and the classification of failures. A
+difference between two judges is therefore a difference of model and provider, not of adapter
+code. Each judge has its own provider key, its own configuration and its own chat model, which is
+independent of the model used for generation, so that the generator and the judge are chosen
+separately. The judge model can also be set per evaluation request, which allows the same run to
+be judged by two models.
+
+The call settings are fixed by configuration and recorded with every evaluation: the reasoning
+effort (default \code{low}), a temperature only if one is configured (none by default, because
+reasoning models may reject it), the maximum number of output tokens, the structured-output mode
+and the number of retries, which is always zero. No seed is set. Every evaluation consists of
+exactly one call; a failure is stored as a failed evaluation, and trying again means requesting a
+new evaluation. At the audited commit, the configured default judge was the OpenAI model
+\code{gpt-6-luna}; a Gemini judge is selectable but never the default, and the Ollama judge is
+disabled unless it is switched on explicitly. These defaults were changed several times on
+17 November 2026 and are recorded here only to show that the judge model is a configuration value,
+not a property of the architecture; the judge model for the experiments is decision D-05
+(\cref{sec:method:human-and-llm-based-evaluation}).
+
+\Cref{fig:system:evaluation} shows the evaluation pipeline, which the \code{EvaluationRunner}
+executes asynchronously.
 
 \begin{figure}[htbp]
   \centering
@@ -580,27 +655,196 @@ automatic retries. \Cref{fig:system:evaluation} shows the evaluation pipeline.
   \label{fig:system:evaluation}
 \end{figure}
 
-An evaluation is only accepted for a completed course run whose evidence is complete. Before the
-judge is called, every stored hash (generated course, specification, each source snapshot) is
-recomputed and compared; if one does not match, the request is rejected instead of judging content
-whose basis cannot be proven. The judge prompt contains the rubric, the specification, the
-creator's configuration, the source text the generator received and the generated course. It
-deliberately contains no information about the strategy, provider or model that produced the
-course, so that the judge is blind to the experimental condition. The judge's answer is validated
-before it is stored: every dimension must have a score in range and a short rationale, and flags
-may only use the types defined by the rubric. An invalid answer fails the evaluation.
+An evaluation is only accepted for a completed course run with a stored artefact and complete run
+evidence (\cref{sec:system:reproducibility}); assessment runs and runs created before evidence
+capture are rejected before an evaluation record exists. Immediately before the judge is called,
+every stored hash (generated course, specification, each source snapshot and the source set) is
+recomputed and compared with the hashes pinned on the evaluation. If one does not match, the
+evaluation fails with \code{EVIDENCE\_INTEGRITY\_FAILED} instead of judging content whose basis
+cannot be proven.
 
-\subsection{Comparison and Judge Agreement}
+\subsection{Construction of the Judge Prompt}
+\label{sec:system:judge-prompt}
 
-The stored evaluations can be aggregated by strategy, generation model, judge and judge relation,
-that is whether the judge is the same model as the generator, from the same provider, or from a
-different provider. Per group the system reports the number of evaluations, mean, standard
-deviation, median, minimum, maximum and the distribution of scores. For pairs of judges that
-rated the same runs it reports the mean absolute and mean signed difference and the share of
-exact and $\pm 1$ agreement per dimension. Measures such as correlation coefficients, Cohen's
-kappa or significance tests are not computed by the system; they belong to the analysis in
-\cref{ch:method}. A data model for human ratings exists, but there is no interface yet to submit
-them.
+The judge prompt follows the same pattern as the generation prompts (\cref{sec:system:prompts}):
+a static template file from the backend's resources is combined with sections that are generated
+by code.
+
+\begin{itemize}
+  \item \textbf{Static template:} \code{prompts/evaluation/llm-judge/v1.txt} contains the role,
+        the task, the request to return conclusions only, the length limits and named placeholders.
+        \Cref{lst:system:judge-prompt} shows its structure.
+  \item \textbf{Programmatic sections:} the \code{JudgePromptBuilder} renders the dimensions of
+        the rubric version (key, name, question, anchors and the not-applicable rule) and the
+        source section. Sources are shown in prompt order with their identifiers and with a note
+        if the generator received a source only in part or not at all. The source text shown to the
+        judge is limited by an evidence budget (200{,}000 characters by default; a judge may define
+        its own); text beyond the budget is cut, the cut is marked in the prompt, and the numbers of
+        available and shown characters are stored with the evaluation. Specification, creator
+        configuration and generated course are inserted as \ac{JSON}. Placeholders are replaced in a
+        single pass over the template, so that text inside the evidence that resembles a
+        placeholder is never expanded.
+  \item \textbf{Output format:} the adapter appends a format instruction generated from the Java
+        record \code{JudgeOutput} and additionally sends the corresponding \ac{JSON} schema as a
+        structured-output constraint. The schema lists, per dimension, the key, the score, the
+        not-applicable flag and the rationale, followed by summary, strengths, weaknesses and flags.
+\end{itemize}
+
+\begin{lstlisting}[style=prompt, caption={Structure of the judge prompt template
+  \code{prompts/evaluation/llm-judge/v1.txt} (instruction paragraphs shortened, marked
+  \code{[...]}). Placeholders in double braces are filled by the \code{JudgePromptBuilder}.},
+  label={lst:system:judge-prompt}]
+ROLE
+You are an independent reviewer of AI-generated healthcare training
+courses. [...] You do not know, and must not guess, which system or
+model produced the course.
+
+TASK
+Score the GENERATED COURSE on every rubric dimension below, using only
+the evidence in this message [...]. Return conclusions only. [...]
+
+RUBRIC: {{RUBRIC_NAME}} (version {{RUBRIC_VERSION}})
+Scale: integers {{SCALE_MIN}} to {{SCALE_MAX}}, higher is always better.
+DIMENSIONS
+{{DIMENSIONS}}
+FLAG TYPES (use only these)
+{{FLAG_TYPES}}
+REVIEWER INSTRUCTIONS
+{{JUDGE_INSTRUCTIONS}}
+COURSE SPECIFICATION
+{{SPECIFICATION}}
+CREATOR CONFIGURATION
+{{CONFIGURATION}}
+SOURCES
+{{SOURCES}}
+GENERATED COURSE
+{{ARTIFACT}}
+\end{lstlisting}
+
+The prompt deliberately contains no information about the strategy, provider, model, prompt
+version, token usage or duration of the generation, so that the judge is blind to the experimental
+condition. The blinding is incomplete in one respect: the creator configuration is shown for
+\strategy{STRUCTURED} and \strategy{MULTI\_STAGE} runs and omitted for \strategy{BASIC}, because
+adherence to it is judged; its presence therefore reveals that a run was not generated with the
+baseline. Two further properties are relevant for the experiments. First, the role statement of the
+template refers to \emph{healthcare} training courses, while \ogun{} itself is not restricted to one
+domain; a research rubric for another domain would need an adapted template. Second, \ogun{} stores
+the template's version label and hash with each evaluation, but not the fully rendered prompt; as
+for generation (\cref{sec:system:prompts}), the prompt has to be reconstructed from the stored
+evidence.
+
+\subsection{Validation and Failure Handling}
+
+The judge's answer is treated as untrusted input. The \code{JudgeOutputValidator} accepts it only
+if every rubric dimension appears exactly once and no other dimension appears, every score lies
+inside the scale unless the dimension may be not applicable and was marked so, texts stay within
+length limits, flags use only the rubric's flag types, and every module, lesson and source
+identifier named in a flag exists in the judged artefact or its evidence. An answer that violates
+any rule fails the evaluation as \code{JUDGE\_OUTPUT\_INVALID}; it is never repaired, clamped or
+partially kept. Failures are classified into six categories: provider error, timeout, invalid
+output, evidence integrity failure, interruption by a server restart and internal error. Token
+usage and the reported model are stored even for a failed call when the provider returned them.
+Failed evaluations remain in the database and are counted separately in every comparison, so that
+the failure rate of a judge is visible next to its scores.
+
+\subsection{Comparison, Judge Agreement and Repeatability}
+\label{sec:system:evaluation:agreement}
+
+The \code{EvaluationComparisonService} aggregates stored evaluations, always within one rubric
+version whose hash still matches; scores from different rubric versions are never mixed. It offers
+two analyses.
+
+\textbf{Grouped statistics.} Evaluations can be grouped by strategy, generation provider,
+generation model, judge, judge provider, evaluator type or \emph{judge relation}. The judge relation
+states whether the judge was the same model as the generator (\code{SAME\_MODEL}), a different
+model of the same provider (\code{SAME\_PROVIDER}) or a model of another provider
+(\code{CROSS\_PROVIDER}). It is derived from provider keys, so a model of one vendor hosted by a
+second provider counts as cross-provider although the model family is the same. Per group the
+system reports the number of completed and failed evaluations, the number of distinct runs, mean,
+sample standard deviation, median, minimum and maximum of the overall score and, per dimension,
+the same statistics, the distribution over the scale points and the number of not-applicable
+ratings. A selection policy decides which completed evaluations count: by default only the latest
+evaluation of each run by each judge, so that repeated evaluations of one run do not outweigh other
+runs; alternatively all evaluations.
+
+\textbf{Agreement.} For \emph{inter-judge agreement}, the service takes the latest completed
+evaluation of each judge for each run and forms all pairs of distinct judges that rated the same
+run under the same rubric version. A judge is identified by provider and reported model. For each
+judge pair $(A, B)$ it reports the number of shared runs $n$, the mean absolute difference of the
+overall scores $\frac{1}{n}\sum_i \abs{\bar{s}_{A,i} - \bar{s}_{B,i}}$, the mean signed difference
+$\frac{1}{n}\sum_i (\bar{s}_{A,i} - \bar{s}_{B,i})$, and per dimension the number of paired scores,
+the mean absolute difference and the shares of exact agreement ($\abs{s_A - s_B} = 0$) and of
+agreement within one scale point ($\abs{s_A - s_B} \le 1$). The order of $A$ and $B$ follows the
+alphabetical order of the judge identifiers, so the sign of the signed difference has to be read
+together with the pair labels. For each run with at least two judges, the spread and the standard
+deviation of the overall scores are reported as well. For \emph{repeatability} (called repeat
+consistency in the code), the service considers every run that one judge evaluated at least twice
+and reports, per judge, the number of such runs and the mean absolute difference between the
+overall scores of the \emph{first two} evaluations. Further repetitions and per-dimension
+differences are not included in this measure.
+
+The service is purely descriptive. It computes no chance-corrected agreement coefficient (such as
+weighted $\kappa$, Krippendorff's $\alpha$ or the \ac{ICC}), no confidence intervals and no
+significance tests; these belong to the analysis scripts of the thesis
+(\cref{sec:method:statistical-analysis}). Human ratings can be represented in the same data model
+and would enter the same comparisons as evaluator type \code{HUMAN}, but there is no interface yet
+through which a human rating can be submitted.
+
+\subsection{Recorded Information: Implemented and Required}
+
+\Cref{tab:system:eval-trace} compares the information that an evaluation records today with the
+information the protocol in \cref{ch:method} needs. Entries marked \enquote{no} are requirements for
+the research prototype or have to be covered outside \ogun{}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Traceability of an evaluation: what \ogun{} records at the audited commit and what the
+    study additionally needs.}
+  \label{tab:system:eval-trace}
+  \small
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}p{5.2cm}}
+    \toprule
+    Information & Recorded & Remark \\
+    \midrule
+    Judge provider, requested and reported model & yes & reported model may carry a date suffix \\
+    Judge settings (reasoning effort, temperature, output limit, retries) & yes & no seed \\
+    Judge prompt version and template hash & yes & rendered prompt not stored \\
+    Rubric key, version, hash, purpose & yes & -- \\
+    Artefact, source-set and specification hashes & yes & pinned at creation, re-verified \\
+    Evidence characters available and shown & yes & -- \\
+    Per-dimension score and rationale, flags & yes & -- \\
+    Status, failure category and message & yes & -- \\
+    Timestamps, tokens, latency & yes & -- \\
+    Monetary cost & no & tokens only; prices outside \ogun{} \\
+    Experimental condition or study identifier & no & \code{Experiment} designed only \\
+    Human rating submission & no & data model only \\
+    Evaluation of refinement rounds & no & only the run's final artefact \\
+    Generation reasoning effort and sampling settings & no & generation run records the model only \\
+    Blinding key for human raters & no & to be produced by an export script \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{First Live Use}
+\label{sec:system:evaluation:smoke}
+
+On 17 November 2026 the evaluation subsystem was used against real judge models for the first time.
+According to the read-only comparison interface of the running system, seven evaluations under
+\code{ogun-course-quality} version~1 existed afterwards, all of the same single \strategy{BASIC}
+run, generated with a Gemini model. Six were completed and one had failed with
+\code{JUDGE\_OUTPUT\_INVALID}, because the judge's answer lacked one rubric dimension; the validator
+rejected it as designed. The completed evaluations came from three judge models, one of them from
+the same provider and model as the generator, and two of the judges had evaluated the run more than
+once. The project's own notes record that one of the judges gave the maximum score on every dimension
+in each completed evaluation.
+
+This use is a \emph{smoke test} of the implementation, not a result. Every agreement and
+repeatability figure that the system displays for it rests on one artefact; with $n = 1$ shared run
+per judge pair, an exact-agreement rate can only be 0 or 1, and the repeatability measure compares
+two evaluations of one run per judge. The run is not part of any planned sample, and the judge models
+were changed several times on the same day. The test shows that the pipeline, the adapters, the
+validation and the failure handling work end to end; it says nothing about the quality of the
+content or the reliability of the judges. No figures from it are used in \cref{ch:results}.
 
 % =============================================================================
 \section{Experimental Infrastructure and Reproducibility}
@@ -692,7 +936,10 @@ which is not yet in place. \placeholder{Link to the ethics and data plan once de
     Run history and operational comparison & implemented & \code{main} \\
     Assessment generation & implemented & \code{main} \\
     Run evidence (source, specification, template hashes) & implemented & evaluation \\
-    Rubric registry, \ac{LLM} judge, judge agreement & implemented, not run live & evaluation \\
+    Rubric registry, \ac{LLM} judge, descriptive judge agreement & implemented, smoke-tested on one run & evaluation \\
+    Judge adapters OpenAI, Gemini, GroqCloud & implemented, called live & evaluation \\
+    Judge adapter Ollama (local) & implemented, not run live & evaluation \\
+    Chance-corrected agreement ($\kappa$, $\alpha$, \acs{ICC}), intervals, tests & not implemented (analysis scripts) & -- \\
     Version checkpoints and restore & implemented & checkpoints \\
     Iterative refinement workflow with per-round records & implemented & \code{main} \\
     Human evaluation & partially (data model only) & evaluation \\
@@ -713,7 +960,15 @@ The main limitations that affect this thesis are:
 \begin{itemize}
   \item \textbf{Unmerged branches:} the evaluation subsystem and the run evidence are not yet part
         of the merged code base.
-  \item \textbf{Untested judge:} the \ac{LLM} judge has not been called against a real model.
+  \item \textbf{Judge only smoke-tested:} the \ac{LLM} judge has been called against real models
+        on a single run (\cref{sec:system:evaluation:smoke}); its reliability and validity are
+        unknown and are the subject of the experiments.
+  \item \textbf{Product rubric only:} the released rubric is a product rubric with anchors at three
+        of five scale points and a healthcare-specific judge role; the research rubric does not exist
+        yet.
+  \item \textbf{Changing model defaults:} generation and judge model defaults were changed on the
+        evaluation branch on 17 November 2026; the experiments must fix the models explicitly instead
+        of relying on defaults.
   \item \textbf{Uncontrolled sampling:} generation uses provider defaults for temperature and
         does not fix a seed; results vary between repeated runs.
   \item \textbf{One provider per deployment:} generation models from different providers cannot be

@@ -1,49 +1,531 @@
 % !TEX root = ../main.tex
+% -----------------------------------------------------------------------------
+% Chapter 5 -- first draft (2026-11-17). PROVISIONAL: the research questions are
+% not approved (gate G2, decision D-01) and the protocol is not reviewed (G3).
+% Every open choice is marked with \placeholder and its decision ID (D-xx) from
+% planning/milestones/milestone.md §7. Traceability: milestone.md §12.
+% Ogun facts: Chapter 4 and ai/ogun-audit.md (feature/ogun-ai @ 205381f).
+% -----------------------------------------------------------------------------
 \chapter{Research Methodology}
 \label{ch:method}
 
+This chapter describes how the research questions of this thesis are to be answered. It states the
+questions and hypotheses, the experimental design, the material that is generated and evaluated,
+the evaluation procedures with \ac{LLM} judges and human raters, the metrics, the statistical
+analysis and the threats to validity. The chapter is a protocol written before data collection:
+it describes what is planned, not what has been done. Choices that are still open are named
+together with the decision that settles them (D-01 to D-23 in the project's decision log), and
+the research questions remain provisional until they are approved by the supervisor.
+
+Two distinctions run through the whole chapter. The first is between functionality that \ogun{}
+already implements (\cref{ch:system}) and procedures that are only proposed here; where a procedure
+needs a change to \ogun{} or a script outside it, this is stated. The second is between three
+properties of an evaluation introduced in \cref{sec:related:evaluation:measurement}:
+\emph{reliability} (do evaluators agree, and does one evaluator agree with itself), \emph{validity}
+(do the scores mean what they are taken to mean, approximated here by agreement with qualified
+human raters) and \emph{educational effectiveness} (do learners learn better). This thesis measures
+the first two. It does not measure the third, because that requires learning outcomes from
+students, which the study does not collect.
+
+% =============================================================================
 \section{Research Questions and Hypotheses}
 \label{sec:method:research-questions-and-hypotheses}
 
-\placeholder{Operationalised research questions and hypotheses.}
+The research gap derived in \cref{sec:related:gap} is an evaluation gap, not a capability gap.
+The research questions therefore concern measurement: how generation strategies differ when they
+receive identical inputs, how far automated judgements of the results can be trusted, and, as an
+optional extension, how teacher refinement changes a generated course. The questions below follow
+the proposal of the thesis roadmap (version 0.9) and refine its secondary question into a
+reliability and a validity part. \placeholder{Provisional until gate G2 (decision D-01). Align the
+wording with \cref{sec:intro:research-questions} after approval.}
 
+\begin{description}
+  \item[RQ-P (primary)] Given identical teacher-provided specifications and source documents, how do
+        a minimal and a structured, source-grounded generation strategy differ in the rubric-assessed
+        quality of the courses they generate, in particular in source grounding and
+        learning-objective coverage?
+  \item[RQ-S1 (secondary, reliability)] How consistently do \ac{LLM} judges rate the same
+        generated course under the same rubric version, both between different judge models
+        (inter-judge agreement) and across repeated judgements by the same model (intra-judge
+        repeatability)?
+  \item[RQ-S2 (secondary, validity)] To what extent do \ac{LLM}-judge ratings agree with
+        blinded ratings by qualified human raters of the same content, per rubric dimension, compared
+        with the agreement among the human raters themselves?
+  \item[RQ-E (optional, exploratory)] How does iterative teacher refinement change the
+        rubric-assessed quality of the same generated course, and what editing effort does it
+        involve?
+\end{description}
+
+RQ-P is the confirmatory core. RQ-S1 and RQ-S2 are estimation questions: their aim is to quantify
+agreement with its uncertainty, not to test whether it exceeds a fixed threshold. They also
+determine how far the judge-based results of RQ-P can be trusted, since the judge is the only
+evaluator that can rate every generated course. RQ-E is exploratory; it is carried out only if
+participants, consent and the necessary instrumentation are available, which is decided at the
+pilot gate G4 (decision D-15).
+
+\textbf{Hypotheses.} Only RQ-P has a directional hypothesis, and only for the dimension in which the
+two strategies differ by construction:
+
+\begin{description}
+  \item[H-P1] Courses generated with \strategy{STRUCTURED} receive higher source-grounding scores
+        than courses generated with \strategy{BASIC} from the same inputs. Rationale:
+        \strategy{STRUCTURED} receives an explicit source policy, per-lesson source assignment and
+        citation rules, and its output is rejected if a citation refers to a source that was not
+        available (\cref{sec:system:strategies}); \strategy{BASIC} receives none of these.
+\end{description}
+
+For the remaining dimensions, differences are estimated without a directional hypothesis, because
+there is no strong prior reason for a direction: the richer configuration of
+\strategy{STRUCTURED} can help specification adherence but may also make the output longer or
+denser. For RQ-S1, RQ-S2 and RQ-E no hypotheses are formulated. Nothing in this chapter anticipates
+the direction or size of any result. \placeholder{Hypotheses provisional until G3; confirm that
+H-P1 is evaluated on the research rubric's source-grounding dimension and fix its operational
+definition (decision D-07).}
+
+\Cref{tab:method:rq-trace} maps each question to its constructs, measures, data sources and the
+components of \ogun{} it relies on.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Research questions, measures and their dependence on \ogun{} (provisional). I =
+    implemented in \ogun{}; R = required change or script; E = outside \ogun{}.}
+  \label{tab:method:rq-trace}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}@{}}
+    \toprule
+    \acs{RQ} & Construct / measure & Data & \ogun{} support \\
+    \midrule
+    RQ-P & rubric scores per dimension (source grounding, objective coverage, specification
+           adherence, pedagogical dimensions); generation failure rate
+         & generated courses of both strategies, judge scores, human scores on a subsample
+         & I: strategies, run evidence, judge; R: research rubric, sampling control, run manifest \\
+    RQ-S1 & inter-judge agreement; intra-judge repeatability
+          & repeated evaluations of the same artefacts by $\ge 2$ judges
+          & I: descriptive agreement; E: chance-corrected statistics \\
+    RQ-S2 & judge--human and human--human agreement
+          & blinded human ratings of a subsample
+          & R: export of blinded rating packages; E: rating form, statistics \\
+    RQ-E & change in rubric scores; edit amount, edit categories, rounds, time
+         & round-1 and final course of the same refinement run
+         & I: round records; R: evaluation of round artefacts, edit timing \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% =============================================================================
 \section{Experimental Design}
 \label{sec:method:experimental-design}
 
-\placeholder{Design of the experiment (factors, conditions, repetitions).}
+The core study is an offline experiment on generated artefacts, followed by a rating study. It
+consists of three layers that reuse the same artefacts.
 
+\begin{enumerate}
+  \item \textbf{Generation (RQ-P).} Each input of the sample (\cref{sec:method:datasets-and-evaluation-samples})
+        is generated with \strategy{BASIC} and with \strategy{STRUCTURED}, each $r$ times. The
+        factor is the strategy \emph{as implemented}: \strategy{STRUCTURED} differs from
+        \strategy{BASIC} not only in prompt wording but also in its configuration (blueprint,
+        source policy, citation rules) and in its output validation. A difference between the
+        strategies therefore cannot be attributed to any single one of these elements, and the
+        thesis will state the effect in these terms. Repetitions estimate the variability of the
+        generation model for fixed inputs (\cref{sec:system:model-integration}).
+  \item \textbf{Automated judgement (RQ-P, RQ-S1).} Every generated course is evaluated by each of
+        $J \ge 2$ judge models, and each judge evaluates each course $k$ times. All evaluations use
+        one research rubric version, one judge prompt template and fixed judge settings, which
+        \ogun{} records per evaluation (\cref{tab:system:eval-trace}). Because \ogun{} creates a new
+        evaluation for every request and never overwrites one, repeated judgements of identical
+        material are directly supported.
+  \item \textbf{Human rating (RQ-P, RQ-S2).} A stratified random subsample of the generated courses,
+        balanced over strategies and inputs, is rated independently by at least two qualified human
+        raters with the same rubric and the same evidence that the judge receives.
+\end{enumerate}
+
+\textbf{Optional refinement study (RQ-E).} If it is carried out, participants with teaching
+experience in the subject receive a \strategy{MULTI\_STAGE} run whose first round is a
+\strategy{STRUCTURED} generation from a fixed input. They refine the course in the workflow of
+\cref{sec:system:hitl} within a capped number of model calls and a time box, and finalise it. The
+comparison is \emph{within the artefact}: the round-1 course is compared with the final course of
+the same run, rated blind by the judges and the human raters. Comparing finalised
+\strategy{MULTI\_STAGE} courses with separate \strategy{STRUCTURED} runs is avoided, because the two
+differ in participant, effort, time and number of model calls (\cref{sec:system:status}). The design
+requires that round artefacts can be evaluated or exported and that editing time is captured;
+neither is possible in \ogun{} at the audited commit. \placeholder{Decide at G4 (D-15) whether RQ-E
+is run, and how round artefacts are evaluated (decision D-21).}
+
+\textbf{Randomisation and blinding.} The order in which runs are generated and evaluations are
+requested is randomised across conditions, so that a change at the provider during the study
+period cannot coincide with one condition only. The \ac{LLM} judge is blind to strategy, provider,
+model and prompt version by construction (\cref{sec:system:judge-prompt}). One leak remains: the
+judge sees a creator configuration for \strategy{STRUCTURED} runs but not for \strategy{BASIC} runs.
+For human raters, rating packages are exported with random artefact identifiers, uniform formatting
+and without metadata; each rater receives the artefacts in an individually randomised order, and the
+key that links identifiers to conditions is stored separately from the rating material.
+\placeholder{Decide whether the creator configuration is shown to human raters for all artefacts,
+for none, or as in the judge prompt (decision D-22); the choice trades blinding against the ability
+to rate specification adherence.}
+
+\textbf{Pilot and freeze.} A pilot on inputs that are not part of the main sample tests the full
+pipeline, measures the time a rater needs per artefact, the variability of the judges and the token
+usage, and is used to calibrate the raters and to fix the sample size. Afterwards the protocol, the
+rubric version, the judge prompt and the \ogun{} commit are frozen (gate G4). Pilot data are excluded
+from the confirmatory analysis, and every deviation from the frozen protocol is logged.
+
+% =============================================================================
 \section{Datasets and Evaluation Samples}
 \label{sec:method:datasets-and-evaluation-samples}
 
-\placeholder{Benchmark of course specifications and sources.}
+\textbf{Inputs.} An input consists of one course specification (title, description, audience,
+level, learning objectives) and one set of source documents. Inputs are selected before any
+generation, by criteria and not by inspecting generated output:
 
+\begin{itemize}
+  \item \textbf{Provenance and licence:} every source has a documented origin and a licence that
+        permits its use in the study; openly licensed material is preferred.
+  \item \textbf{Size:} the source text of an input fits into the generation budget of 250{,}000
+        characters and the judge budget, so that no source is cut
+        (\cref{sec:system:pipeline,sec:system:judge-prompt}). Inputs that would be cut are excluded
+        before generation rather than handled afterwards.
+  \item \textbf{Comparability and variety:} inputs differ in topic and level but are of comparable
+        size, so that differences between inputs do not dominate the comparison of strategies.
+  \item \textbf{Domain:} the subject domain determines which human raters are qualified. It is
+        decision D-02; the healthcare context of \ogun{}'s first consumer requires medically
+        qualified raters for any judgement of factual correctness.
+\end{itemize}
+
+\placeholder{Number of inputs $m$, repetitions $r$, judges $J$, judge repetitions $k$ and the size of
+the human-rated subsample are set after the pilot from the observed variability, the rating time and
+the budget (decision D-12); no number is fixed in advance.}
+
+\textbf{Fixed artefact snapshots.} Every generated course is identified by the hash of its stored
+artefact, and every run by the hashes of its source snapshots and its specification
+(\cref{sec:system:reproducibility}). A run manifest lists, per condition, the run identifiers, the
+hashes, the \ogun{} commit, the model identifiers as reported by the provider and the date. Because
+\ogun{} has no experiment entity, the manifest is kept in the thesis repository and checked by a
+script against an export of the database. Only runs created on the frozen commit with complete
+evidence are eligible; runs created earlier, including the smoke-test run of
+\cref{sec:system:evaluation:smoke}, are excluded.
+
+\textbf{Failures and exclusions.} Failures are outcomes, not noise, and are reported per condition.
+The rules are fixed in advance:
+
+\begin{itemize}
+  \item A generation run that fails validation is recorded, counted in the failure rate of its
+        strategy and replaced by a new run of the same input and strategy up to a fixed number of
+        attempts. Replacing failures can favour a strategy that fails more often, because only its
+        successful outputs are rated; the failure rate is therefore reported next to every quality
+        comparison.
+  \item A failed evaluation is recorded with its failure category and requested again as a new
+        evaluation up to a fixed number of attempts. The judge's failure rate is reported per judge
+        model, because a judge that fails selectively on difficult artefacts biases its own scores.
+  \item An artefact for which all attempts of a judge fail is missing for that judge; it is not
+        imputed.
+  \item Human ratings that are incomplete are kept for the dimensions that were rated.
+\end{itemize}
+
+\placeholder{Fix the maximum number of attempts for generation and evaluation (decision D-20).}
+
+% =============================================================================
 \section{Compared Models and Strategies}
 \label{sec:method:compared-models-and-strategies}
 
-\placeholder{Which models and strategies are compared, and why.}
+\textbf{Strategies.} RQ-P compares \strategy{BASIC} and \strategy{STRUCTURED}. For
+\strategy{STRUCTURED}, a configuration has to be written per input (language, pedagogical
+instructions, source policy, citations and module--lesson blueprint). It is written once per input
+before generation, according to a fixed procedure, and reused for all repetitions; the source policy
+is the same for all inputs. \strategy{MULTI\_STAGE} appears only in RQ-E, because its output contains
+human edits. \placeholder{Fix the configuration procedure and source policy (STRICT or AUGMENTED)
+for \strategy{STRUCTURED} (decision D-19).}
 
+\textbf{Generation model.} One generation model is used for all conditions, identified by the model
+name the provider reports. Because the defaults in \ogun{} changed during development, the model is
+set explicitly for the study and not taken from a default. Sampling is either pinned (temperature
+and, where supported, a seed), which needs a change in \ogun{}, or left at provider defaults, in which
+case the repetitions $r$ estimate the resulting variability. \placeholder{Decisions D-04 (generation
+model) and D-06 (sampling control).}
+
+\textbf{Judge models.} At least two judge models are used. The primary judge comes from a different
+provider than the generator, because \acp{LLM} have been found to favour their own outputs
+\autocite{zheng2023judging,panickssery2024selfpreference}; \ogun{} records the relation between judge
+and generator with every evaluation (\cref{sec:system:evaluation:agreement}). A second judge from
+another model family makes inter-judge agreement measurable. A judge from the generator's own model
+family may be added as a deliberate comparison arm, so that self-preference can be estimated rather
+than only avoided; its scores are then not used for RQ-P. Judge settings are fixed and recorded, and
+the reported model name of every evaluation is checked against the protocol, so that a silent model
+update at the provider is detected. \placeholder{Decisions D-05 (judge models) and D-23 (whether a
+same-family judge arm is included).}
+
+% =============================================================================
 \section{Evaluation Rubrics}
 \label{sec:method:evaluation-rubrics}
 
-\placeholder{Rubric dimensions and scales (see appendix).}
+The study uses a dedicated \textbf{\textit{research rubric}}, not the product rubric
+\code{ogun-course-quality} version~1. The product rubric is a useful starting point, but three of its
+properties do not fit a research instrument. It anchors only the scale points 1, 3 and 5, so that
+the scores 2 and 4 are left to each rater's interpretation; its judge role and instructions are
+specific to healthcare; and it was not derived from the constructs of the research questions.
 
+The research rubric is designed as follows. \placeholder{Design and release rubric v1 (decision
+D-07); full text in the appendix.}
+
+\begin{itemize}
+  \item \textbf{Dimensions from constructs:} each dimension operationalises one construct of
+        \cref{tab:method:rq-trace}. \emph{Source grounding} (claims are supported by the supplied
+        sources) is kept separate from \emph{factual correctness} (claims agree with established
+        domain knowledge). The \ogun{} judge is instructed not to use its own domain knowledge, so it
+        can rate source grounding but not factual correctness; the latter is rated by qualified human
+        raters only.
+  \item \textbf{Anchors at every scale point:} each score of the 1--5 scale receives a behavioural
+        description, so that raters and judges interpret the same score in the same way. Anchors
+        are tested and, if necessary, revised once in the pilot.
+  \item \textbf{Version control:} the rubric is released in \ogun{}'s rubric registry with purpose
+        \code{RESEARCH}. Its hash is recorded in the manifest, the registry prevents silent changes,
+        and any revision after the freeze would be a new version whose scores are analysed
+        separately.
+  \item \textbf{Same rubric for judges and humans:} human raters receive the same dimensions,
+        questions and anchors as the judge, in a rating form outside \ogun{}, because \ogun{} has no
+        interface for human ratings.
+\end{itemize}
+
+The \emph{unit of evaluation} is a whole course, a module or a lesson (decision D-08). A smaller unit
+reduces the rating time per item and increases the number of rated items, but dimensions such as
+structure and progression can only be judged at course level. \ogun{}'s judge evaluates whole
+courses; a smaller unit for human raters would require the judge to be run on the same unit, which
+is a change to \ogun{} or a script outside it.
+
+% =============================================================================
 \section{Human and LLM-Based Evaluation}
 \label{sec:method:human-and-llm-based-evaluation}
 
-\placeholder{Human raters, LLM judge, procedure.}
+\subsection{LLM Judge Protocol}
 
+Each generated course of the sample is evaluated through \ogun{}'s evaluation interface by each
+judge model $k$ times. All evaluations of the study share one rubric version, one judge prompt
+template (identified by its hash) and one settings configuration per judge. Repeated evaluations of
+the same course are requested at different times and interleaved with evaluations of other courses,
+so that the repetitions are not taken from one burst of calls. For each evaluation, \ogun{} stores
+the provider-reported model, tokens, latency, scores, rationales, flags and status; failed
+evaluations remain in the data set. The descriptive agreement figures that \ogun{} computes are used
+as a cross-check of the export, not as results, because the system's repeatability measure considers
+only the first two repetitions and the overall score
+(\cref{sec:system:evaluation:agreement}); all reported statistics are computed by the analysis
+scripts from the exported evaluation records.
+
+\subsection{Human Evaluation Protocol}
+
+\textbf{Raters.} At least two, preferably three, raters who are qualified for the content domain
+rate the subsample. Their qualification (role, subject, years of teaching or professional
+experience) is recorded in pseudonymised form. \placeholder{Rater profile, number, recruitment and
+compensation (decision D-09).}
+
+\textbf{Procedure.} Raters are trained on the rubric with pilot artefacts and discuss their
+disagreements in a calibration session; calibration artefacts are not part of the main sample. In
+the main study, raters work independently, without contact with each other, and see each artefact
+together with its specification and source text, in an individually randomised order. They record a
+score and a short rationale per dimension, and the time they needed per artefact.
+
+\textbf{Disagreements.} For the reliability analysis, the individual ratings are kept as they are; no
+consensus is forced. Where a single human reference score per artefact is needed, for example to
+compare a judge with \enquote{the humans}, it is the mean of the raters' scores, and a sensitivity
+analysis repeats the comparison against each rater separately. Artefacts on which the raters differ
+by more than one scale point in a dimension are reported, and their rationales are analysed
+qualitatively, because such disagreements often point to unclear anchors.
+
+\subsection{Teacher Review in the Refinement Study}
+
+If RQ-E is run, the teacher remains the decisive actor: the generated course is a draft, and only the
+teacher decides what to change and when to finalise (\cref{sec:system:hitl}). For each participant
+the following is recorded: every round's model output and teacher-edited input (stored by \ogun{}),
+the review notes, the number of rounds and model calls, whether the course was edited after the last
+model call, the time spent (not captured by \ogun{}; to be measured by instrumentation or an external
+timer), and a post-task questionnaire. Edits are categorised afterwards from the stored versions
+with a coding scheme (for example correction of content, addition, deletion, restructuring,
+rewording), and the coding is checked by a second coder on a part of the data. For each lesson it is
+recorded whether the teacher accepted it unchanged, changed it or removed it. Before any participant
+takes part, the ethics and data-protection questions have to be resolved (decision D-14).
+
+% =============================================================================
 \section{Evaluation Metrics}
 \label{sec:method:evaluation-metrics}
 
-\placeholder{Metrics for quality, agreement, cost and latency.}
+The outcomes fall into four groups that are analysed and reported separately
+(\cref{tab:method:outcomes}). Combining them into one score would hide trade-offs, for example a
+strategy that produces better content at a higher token cost.
 
+\begin{table}[htbp]
+  \centering
+  \caption{Outcome groups, metrics and their source (provisional).}
+  \label{tab:method:outcomes}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}@{}}
+    \toprule
+    Outcome group & Metrics & Source \\
+    \midrule
+    Generated-content quality (RQ-P, RQ-E)
+      & per-dimension rubric scores by judges and humans; overall score as a secondary summary;
+        number and type of judge flags; generation failure rate per strategy
+      & \ogun{} evaluation records; rating forms; run status \\
+    Evaluation reliability and validity (RQ-S1, RQ-S2)
+      & exact and within-one agreement, mean absolute and signed difference; weighted $\kappa$;
+        Krippendorff's $\alpha$; \acs{ICC} for averaged scores; per-artefact standard deviation over
+        judge repetitions; judge failure rate
+      & analysis scripts on exported evaluations \\
+    Human edit burden (RQ-E)
+      & text-level edit amount per round; changed modules and lessons; edit categories; rounds and
+        model calls used; accepted, changed and removed lessons; editing time
+      & round records; diff script; timing instrument \\
+    System resources
+      & provider-reported input, output and total tokens; generation and evaluation duration;
+        estimated cost
+      & \ogun{} telemetry; cost computed outside \ogun{} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Three metrics need a comment. First, the \emph{overall score} of \ogun{} is a weighted mean of
+ordinal scores (\cref{eq:system:overall}); it is reported as a summary, but hypotheses and agreement
+are evaluated per dimension. Second, \emph{exact and within-one agreement} are easy to interpret but
+depend strongly on the distribution of scores: if almost all scores are 4 or 5, two raters agree
+often by chance alone. They are therefore always reported together with the score distribution and a
+chance-corrected coefficient \autocite{feinstein1990paradoxes,thakur2025judging}. Third, \emph{cost}
+is not recorded by \ogun{}, which stores tokens only (\cref{sec:system:model-integration}); costs are
+estimated from the recorded tokens and the providers' list prices at a stated date, and are labelled
+as estimates. Token counts of reasoning models include internal reasoning tokens in the provider's
+total, which is used as reported.
+
+% =============================================================================
 \section{Statistical Analysis}
 \label{sec:method:statistical-analysis}
 
-\placeholder{Statistical methods for comparison and agreement.}
+All statistics are computed by scripts from the locked, exported data; every number in
+\cref{ch:results} can be regenerated from them. The analysis plan is written and versioned before the
+main data collection. \placeholder{Choose between a frequentist mixed-model and a Bayesian
+hierarchical analysis (decision D-11) and pre-register the exact models in
+\code{planning/research/analysis-plan.md}.}
 
+\textbf{Structure of the data.} The data are nested: inputs contain strategies, strategies contain
+repeated generations, and every generated course receives several judgements from several judges and,
+for the subsample, several human ratings. These observations are not independent. Two repeated
+generations of the same input share the input's difficulty, and two judgements of the same course
+share the course. Treating every evaluation as an independent sample would overstate the precision of
+every estimate. The analysis therefore either models the nesting explicitly or aggregates to the
+level at which observations are independent (the input) before testing. For the same reason, the
+\code{ALL\_EVALUATIONS} selection of \ogun{} is not used for inference.
+
+\textbf{Descriptive statistics.} For every condition and dimension, the number of artefacts and
+ratings, the distribution over the scale points, the median and the mean are reported, together with
+the failure counts. Uncertainty intervals are computed with a bootstrap that resamples inputs (and
+within them artefacts), so that the intervals respect the nesting.
+\citeneeded{cluster or hierarchical bootstrap for nested data}
+
+\textbf{RQ-P.} The estimand is the difference between \strategy{STRUCTURED} and \strategy{BASIC} on the
+same inputs, per rubric dimension. Because the scores are ordinal and the observations are nested,
+the primary model is a mixed-effects model with the strategy as fixed effect and random effects for
+the input, fitted either as an ordinal (cumulative-link) model or, if justified by the score
+distribution, as a linear model on the scores. The judge enters as a fixed factor or the analysis is
+run per judge, so that a judge-specific bias does not masquerade as a strategy effect.
+\citeneeded{cumulative link mixed models for ordinal ratings} H-P1 is tested on the source-grounding
+dimension of the primary judge; the human-rated subsample provides a second, smaller estimate of the
+same effect. The other dimensions are reported as estimates with intervals; if tests are reported for
+them, their number is corrected for multiple comparisons. Effect sizes are reported on the scale of the
+rubric (difference in score points) and as an ordinal effect size.
+\citeneeded{ordinal effect size, e.g. Cliff's delta or probability of superiority} The length of the
+generated course is reported per condition and, as an exploratory check, entered as a covariate,
+because judges are known to favour longer output \autocite{zheng2023judging}.
+
+\textbf{RQ-S1.} Inter-judge agreement is computed per dimension for every pair of judges on the
+artefacts both have rated. The primary coefficient for a pair of judges is the weighted $\kappa$
+\autocite{cohen1968weighted}; Krippendorff's $\alpha$ for ordinal data summarises agreement over all
+judges and handles missing ratings \autocite{hayes2007alpha}. Exact and within-one agreement, the mean
+absolute difference and the mean signed difference are reported alongside, the last showing whether
+one judge is systematically more lenient. For intra-judge repeatability, the $k$ repetitions of each
+judge on each artefact are treated as ratings of the same item by interchangeable raters: the analysis
+reports the share of artefacts with identical scores across all repetitions, the per-artefact
+standard deviation and Krippendorff's $\alpha$ over the repetitions. All coefficients are reported
+with bootstrap intervals over artefacts. \placeholder{Fix the weighting scheme of $\kappa$ (linear or
+quadratic) with a justification (decision D-10).}
+
+\textbf{RQ-S2.} Agreement between each judge and the human raters is computed per dimension in the
+same way, both against each rater and against the mean of the raters. The reference level is the
+agreement among the human raters on the same artefacts: a judge that agrees with the humans about as
+well as they agree with each other is, for that dimension, interchangeable with an additional human
+rater; a judge that agrees clearly less is not. For the overall score and for averaged ratings, which
+are treated as interval data, an \ac{ICC} is reported; the chosen form (two-way random effects,
+absolute agreement, single or average measures) is stated explicitly
+\autocite{shrout1979icc,koo2016icc}. High agreement between judges and humans would support, but not
+prove, the validity of the judge for that dimension: humans and judges can share errors, and neither
+judges educational effectiveness.
+
+\textbf{RQ-E.} Analysed descriptively and exploratorily: the change from round-1 to final course per
+dimension with intervals over participants, the edit amount and categories, the number of rounds and
+the time spent. With the expected small number of participants, no inferential claims beyond the
+participants are made.
+
+\textbf{Sample size.} The sample size is set after the pilot from the precision that can be achieved:
+for RQ-P, the width of the interval for the strategy difference given the observed variability between
+inputs and repetitions; for RQ-S, the width of the interval for the agreement coefficients given the
+number of rated artefacts. The binding constraints are the rating time of the human raters and the
+budget for model calls (decisions D-12, D-13).
+
+% =============================================================================
 \section{Threats to Validity}
 \label{sec:method:threats-to-validity}
 
-\placeholder{Planned mitigations; the discussion chapter reflects on the actual threats.}
+\Cref{tab:method:threats} lists the threats that are known before the study, with the planned
+mitigation. The discussion in \cref{ch:discussion} returns to them with the threats that actually
+materialised.
 
+\begin{table}[htbp]
+  \centering
+  \caption{Anticipated threats to validity and planned mitigations.}
+  \label{tab:method:threats}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Threat & Why it matters & Mitigation \\
+    \midrule
+    Subjective rubric anchors
+      & raters and judges interpret scale points differently; the product rubric anchors only 1, 3, 5
+      & research rubric anchored at every point; calibration; one revision in the pilot \\
+    Position, verbosity and self-preference bias \autocite{wang2024fair,zheng2023judging,panickssery2024selfpreference}
+      & judges favour longer output or output of their own model family
+      & pointwise rather than pairwise judging; cross-provider primary judge; length reported and used as covariate; optional same-family arm \\
+    Common-mode judge errors
+      & judges trained on similar data can agree and be wrong together; agreement is not correctness
+      & validity assessed against human raters, not against other judges \\
+    Model contamination
+      & a judge or generator may have seen the source material during training
+      & openly licensed sources documented; judge instructed to use only the evidence; stated as a limitation \\
+    Non-determinism and model updates \autocite{atil2024nondeterminism}
+      & repeated runs differ; providers change models behind a name
+      & repetitions; reported model name checked per run and evaluation; dates recorded; frozen period \\
+    Confounded strategies
+      & \strategy{STRUCTURED} differs in prompt, configuration and validation at once
+      & effect stated for the strategy as implemented; no attribution to single elements \\
+    Small samples and nesting
+      & few inputs and raters give wide intervals; nested data inflate apparent precision
+      & mixed models or aggregation to inputs; intervals always reported; no claims from smoke tests \\
+    Dataset representativeness
+      & selected inputs and domain may not represent other subjects or levels
+      & selection criteria documented; claims restricted to the sampled domain \\
+    Rater and teacher expertise
+      & results depend on who rates or refines
+      & qualifications recorded; raters calibrated; RQ-E reported as effect of these participants \\
+    Blinding leakage
+      & configuration presence reveals non-baseline runs to the judge
+      & stated; human rating packages handled per decision D-22 \\
+    Failure-dependent selection
+      & replacing failed runs rates only successful output
+      & failure rates reported next to every quality comparison \\
+    Researcher as \ogun{} developer
+      & conflict of interest in design and interpretation
+      & protocol and analysis fixed in advance; blinding; conflict stated \\
+    Absent learning outcomes
+      & quality ratings do not show that students learn better
+      & no claim about educational effectiveness \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The most important limitation in scope is the last one. The study measures the quality of generated
+content as judged by rubric, and the reliability and validity of those judgements. Whether higher
+rubric scores translate into better learning would require a different study with learners, which is
+outside this thesis.

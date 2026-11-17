@@ -53,7 +53,7 @@ Implement Ogun functionality **only** when it serves a numbered research require
 - [x] **M-MA-06.1** Audit Ogun against the research needs. *Evidence:* `ai/ogun-audit.md` (inventory, claim check, HITL findings, open technical evidence).
 - [ ] **M-MA-06.2** Derive the research requirements list R-01 … R-nn from the protocol; for each: the RQ it serves, the current Ogun status, the planned change or the workaround outside Ogun. *Outcome:* `planning/research/research-requirements.md`.
 - [ ] **M-MA-06.3** Choose one Ogun commit that contains the evaluation subsystem (and checkpoints if needed), merged in the Ogun repository. *Outcome:* commit hash recorded (decision D-16 prepared).
-- [ ] **M-MA-06.4** First live LLM-judge run on 1–2 existing runs; confirm the judge model identifier and record token usage. *Outcome:* evaluation records; issues fixed or listed.
+- [x] **M-MA-06.4** First live LLM-judge run on 1–2 existing runs; confirm the judge model identifier and record token usage. *Outcome:* evaluation records; issues fixed or listed. *Evidence (17 Nov 2026):* Ogun `feature/ogun-ai` `205381f`, `backend/ai/current-state.md` §"Model switch (2026-11-17)"; read-only check of `GET /api/evaluations/agreement` and `/comparison` on the local stack: 7 evaluations under `ogun-course-quality` v1, **all on one BASIC run** (Gemini generator), 6 COMPLETED, 1 FAILED (`JUDGE_OUTPUT_INVALID`, missing dimension); judges OpenAI ×2 models and Gemini (same model as generator). Smoke test only — no figures usable as results. Issues found: model defaults changed several times that day; generation reasoning effort not recorded on runs; repeat-consistency uses only the first two repeats.
 - [ ] **M-MA-06.5** Register the research rubric v1 in the rubric registry (manifest with SHA-256). *Outcome:* rubric hash.
 - [ ] **M-MA-06.6** Implement the sampling decision D-06 (pin temperature/seed per run and store it) or document the repeat strategy. *Outcome:* generation parameters visible in the run evidence, or documented as provider defaults.
 - [ ] **M-MA-06.7** Group runs into conditions with a minimal mechanism: a run-ID manifest per condition in `analysis/` instead of the full `Experiment` entity (M-AI.4), unless the protocol needs more. *Outcome:* manifest format and a script that validates it.
@@ -63,6 +63,24 @@ Implement Ogun functionality **only** when it serves a numbered research require
 - [ ] **M-MA-06.11** Re-run the Ogun test suite on the candidate commit and record the result (the last stored report from 8 October 2026 shows 418 tests, 1 failure). *Outcome:* test report summary.
 - [ ] **M-MA-06.12** End-to-end dry run: 1 input × 2 strategies → judge → export → analysis script reads it. *Outcome:* dry-run log; feature-complete by 8 January 2027.
 - [ ] **M-MA-06.13** Research freeze: tag the commit, record it in `analysis/data/README.md`, update Ch. 4 to describe exactly that commit. *Outcome:* tag + Ch. 4 status table updated (by 22 January 2027).
+
+### Candidate research requirements (input for M-MA-06.2, 17 Nov 2026; not yet numbered R-xx)
+
+Derived from the Ch. 5 draft and the re-audit of the evaluation subsystem. Each needs an RQ link before it is implemented.
+
+| Candidate | Serves | Ogun today | Change in Ogun or workaround |
+|---|---|---|---|
+| Research rubric (purpose `RESEARCH`, anchors at every point) | RQ-P, RQ-S | only product rubric v1, anchors 1/3/5 | register rubric JSON + manifest hash |
+| Explicit generation and judge model pinning per study | RQ-P, RQ-S | defaults changed several times on 17 Nov 2026 | config per study + check reported model in export |
+| Record generation sampling settings (reasoning effort, temperature, seed) on the run | RQ-P | run records model only | Ogun change, or document settings in manifest |
+| Repeatability over all k repeats, per dimension | RQ-S1 | Ogun: first two repeats, overall score only | analysis script on export (no Ogun change needed) |
+| Chance-corrected agreement (κ, α, ICC) with intervals | RQ-S1/S2 | not computed (by design) | analysis script |
+| Evaluation export (scores, rationales, flags, settings, hashes, status, failures) | all | REST API only | export script |
+| Blinded human rating packages + key file | RQ-S2 | — | export script (`analysis/data/private/` for key) |
+| Judge template domain wording ("healthcare training courses") | RQ-P, RQ-S (if domain ≠ healthcare, D-02) | fixed in `llm-judge/v1.txt` | new judge prompt version if needed |
+| Store rendered judge prompt or prove reconstruction | reproducibility | template hash only | reconstruction test, or Ogun change |
+| Evaluate refinement-round artefacts | RQ-E only | final artefact only | D-21 |
+| Editing-time capture | RQ-E only | not captured | instrumentation or external timer |
 
 ## 8. Expected outputs and artefacts
 

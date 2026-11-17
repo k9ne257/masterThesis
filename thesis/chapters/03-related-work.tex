@@ -20,8 +20,11 @@ analysed systems, and \cref{sec:related:gap} derives the research gap this thesi
 
 The chapter is based on a focused analysis, not on a systematic review. Six publications were
 read in full and analysed along the dimensions introduced in \cref{sec:related:hitl}; five
-further sources were checked at the level of their abstracts and are marked as such where they
-are used. The conclusions of this chapter are therefore bounded by this sample.
+further sources on teacher-facing systems were checked at the level of their abstracts and are
+marked as such where they are used. For the evaluation methodology in
+\cref{sec:related:evaluation}, studies of \ac{LLM}-based evaluation and standard references on rater
+agreement and validity were added; the \ac{LLM}-evaluation studies were likewise checked at abstract
+level only. The conclusions of this chapter are therefore bounded by this sample.
 \placeholder{Extend the sample with the literature matrix (20--30 papers) and re-check
 \cref{sec:related:gap} afterwards.}
 
@@ -181,6 +184,14 @@ intervention have to be measured separately.
 \section{Evaluation of Generated Educational Content}
 \label{sec:related:evaluation}
 
+This section first summarises how the analysed teacher-facing systems were evaluated. It then
+reviews rubric-based evaluation with \acp{LLM}, the known limitations of \ac{LLM} judges, and the
+measurement concepts that are needed to interpret any agreement between judges and humans. It
+closes with the question of how the effect of teacher intervention has been evaluated.
+
+\subsection{Evaluation in the Analysed Systems}
+\label{sec:related:evaluation:systems}
+
 The analysed studies evaluate generated content in four ways.
 
 \begin{itemize}
@@ -202,22 +213,120 @@ The analysed studies evaluate generated content in four ways.
         \autocite{yasir2026lessonbuilder}.
 \end{itemize}
 
-Using an \ac{LLM} to rate model output, known as \textbf{\textit{LLM-as-a-judge}}, has been
-studied in general-purpose settings. Strong judges were found to agree with human preferences at
-a level comparable to the agreement between humans, but they exhibit position, verbosity and
-self-enhancement biases \autocite{zheng2023judging}. Whether these findings carry over to
-pedagogical criteria such as alignment with learning objectives or appropriateness for a target
-group cannot be concluded from the analysed educational studies, since none of them reports an
-agreement statistic between \ac{LLM} and human ratings.
-\citeneeded{studies of LLM-judge agreement with teachers on educational content (screen arXiv
-2504.12732, 2602.13243, 2403.02795)}
+None of the four teacher-facing studies above reports an agreement statistic between \ac{LLM}-based
+and human ratings, and none reports how stable an automated rating is when it is repeated.
+
+\subsection{Rubric-Based Evaluation with Language Models}
+\label{sec:related:evaluation:rubrics}
+
+Using an \ac{LLM} to rate model output is known as \textbf{\textit{LLM-as-a-judge}}. In general-purpose
+settings, strong judges were found to agree with human preferences at a level comparable to the
+agreement between humans \autocite{zheng2023judging}, and \ac{LLM} ratings of story generation and
+adversarial examples were reported to be consistent with expert human ratings
+\autocite{chiang2023alternative}. Two design choices recur in this literature. First, the judge
+receives explicit evaluation criteria instead of a general request for a quality score: G-Eval
+gives the model task-specific criteria and evaluation steps and lets it fill in a scoring form
+\autocite{liu2023geval}, and Prometheus was trained to score responses against user-defined score
+rubrics with a description for each score point \autocite{kim2024prometheus}. Second, a
+judgement is decomposed into separate criteria, so that a weakness in one dimension is not hidden
+by a strength in another. A recent survey describes the field and groups the open problems into
+consistency, bias and the evaluation of the judges themselves \autocite{gu2024survey}. These
+sources were checked at abstract level.
+
+Studies that apply \ac{LLM} judgements to educational material are fewer. He-Yueya et al.\ used an
+\ac{LLM} as a simulated educational expert to estimate the effect of instructional material on
+learners and report \enquote{significant alignment} between human teachers' evaluations and the
+model's judgements of generated mathematics worksheets, together with divergences between the two
+\autocite{heyueya2024evaluating}. He et al.\ prompted three \acp{LLM} to rate twelve K--12 science
+curriculum units with the nine items of an established review rubric, and two science-education
+experts marked each of the 648 resulting evaluations as agreeing or not
+\autocite{he2026judgingk12}. In a neighbouring task, the relevance of educational resources for
+lesson planning, \ac{LLM}-generated labels prompted with rubrics from the educational literature
+reached a Cohen's $\kappa$ of up to 0.650 against 401 judgements of teaching professionals
+\autocite{sebastian2025relevance}. All three were checked at abstract level only. They show that
+rubric-based \ac{LLM} evaluation of educational material is being studied, but with different
+constructs (learning effect, curriculum quality, relevance), different rubrics and different
+agreement measures, so that their findings cannot simply be transferred to generated courses.
+
+\subsection{Limitations of LLM Judges}
+\label{sec:related:evaluation:judge-limits}
+
+Several systematic weaknesses of \ac{LLM} judges are documented:
+
+\begin{itemize}
+  \item \textbf{Position bias:} in pairwise comparisons, swapping the order of two candidate
+        responses can change which one a judge prefers \autocite{wang2024fair}.
+  \item \textbf{Verbosity and self-enhancement:} judges tend to favour longer answers and answers
+        produced by themselves \autocite{zheng2023judging}. Panickssery et al.\ report that
+        \acp{LLM} can distinguish their own outputs from those of other models and humans with
+        non-trivial accuracy, and that the strength of this self-recognition correlates with the
+        strength of self-preference \autocite{panickssery2024selfpreference}. This is relevant
+        whenever the judge and the generator are the same model or come from the same model
+        family.
+  \item \textbf{Leniency and limited alignment:} in a comparison of thirteen judge models, only
+        the largest judges reached reasonable alignment with human ratings and still remained
+        clearly below the agreement between humans; judges also tended towards leniency
+        \autocite{thakur2025judging}.
+  \item \textbf{Task dependence:} across twenty evaluation datasets, the reliability of
+        \ac{LLM} judges varied substantially between models and datasets and depended on the
+        property being judged and on whether the text was written by humans or by models
+        \autocite{bavaresco2024judgebench}. The authors conclude that judges have to be
+        validated against human judgements for each use.
+  \item \textbf{Non-determinism:} even with settings intended to be deterministic, repeated runs
+        of the same model on the same input produced different outputs and accuracy varied by up
+        to 15\,\% between runs \autocite{atil2024nondeterminism}. Repeated judgements of the same
+        artefact therefore cannot be assumed to be identical.
+\end{itemize}
+
+Thakur et al.\ additionally argue that percentage agreement alone is not a sufficient measure of
+judge quality \autocite{thakur2025judging}. This links the judge literature to the measurement
+literature summarised next. The sources in this subsection were checked at abstract level; a
+further limitation, that a judge model may have seen the evaluated material or similar material
+during training (contamination), is discussed in the methodology but was not found as an
+empirical study in the present sample.
+\citeneeded{empirical evidence on data contamination in LLM-as-a-judge settings, if it is to be
+cited in \cref{sec:method:threats-to-validity}}
+
+\subsection{Reliability, Agreement and Validity}
+\label{sec:related:evaluation:measurement}
+
+Three properties of an evaluation have to be kept apart. \textbf{\textit{Reliability}} concerns
+the consistency of ratings: whether two raters, or the same rater on two occasions, assign the same
+scores to the same material. \textbf{\textit{Validity}} concerns whether the scores support the
+interpretation that is drawn from them, for example that a high score for \enquote{source grounding}
+means that the content is in fact supported by its sources; Messick describes validity as a
+property of the inferences drawn from scores, not of the instrument itself
+\autocite{messick1995validity}. \textbf{\textit{Educational effectiveness}}, finally, concerns whether
+learners actually learn better from the material, which requires outcome data from learners and
+cannot be read off a quality rating. High reliability is necessary but not sufficient for
+validity: two \ac{LLM} judges that share the same blind spot can agree perfectly and still be wrong.
+
+For ordinal ratings of the same items by two raters, \textbf{\textit{weighted Cohen's
+$\kappa$}} corrects the observed agreement for the agreement expected by chance and gives partial
+credit to near misses, so that a disagreement of one scale point counts less than one of four
+\autocite{cohen1968weighted}. Chance-corrected coefficients have a known weakness: when almost all
+ratings fall into one category, as with ceiling effects on a 1--5 scale, $\kappa$ can be low
+although raw agreement is high \autocite{feinstein1990paradoxes}. Raw exact and adjacent agreement
+are therefore informative only together with the distribution of scores. For more than two raters,
+missing ratings or different scale levels, \textbf{\textit{Krippendorff's $\alpha$}} was proposed as
+a general reliability measure \autocite{hayes2007alpha}. For scores that are treated as interval
+data, such as averages over several dimensions or raters, the \textbf{\textit{intraclass correlation
+coefficient}} (\acs{ICC})\acuse{ICC} is used; its several forms differ in whether raters are regarded as fixed or
+random and whether single or averaged ratings are assessed, and the form has to be chosen and
+reported explicitly \autocite{shrout1979icc,koo2016icc}.
+
+\subsection{Evaluating the Effect of Teacher Intervention}
+\label{sec:related:evaluation:intervention}
 
 A further limitation concerns what is evaluated. Most evaluations rate the generated artefact as
 it leaves the model; the human review step that follows in practice is not part of the
 measurement. Borchers et al.\ make this point explicitly for \ac{AI}-generated feedback
 \autocite{borchers2026revisions}. Where human edits were recorded, as in Shiksha Copilot, they were
 counted and categorised, but the quality of the edited and the original version was not compared
-by independent raters \autocite{dennison2026shiksha}.
+by independent raters \autocite{dennison2026shiksha}. The abstracts of the educational
+\ac{LLM}-judge studies above do not report an evaluation of human-refined versions of generated
+material \autocite{he2026judgingk12,heyueya2024evaluating}; whether a judge rates such versions as
+reliably as unrefined model output was not examined in any source of the present sample.
 
 % =============================================================================
 \section{Comparative Analysis of Existing Systems}
@@ -294,17 +403,27 @@ gap:
         under controlled conditions, so the contribution of the generation strategy and the
         contribution of the human cannot be separated.
   \item The agreement between \ac{LLM}-based and human judgements of educational content is
-        reported descriptively at most \autocite{gonnermannmuller2026facet}, and not at all for
-        human-refined content.
+        reported descriptively at most in the teacher-facing systems
+        \autocite{gonnermannmuller2026facet}. Dedicated studies of \ac{LLM} judgements of
+        educational material exist \autocite{heyueya2024evaluating,he2026judgingk12}, but they use
+        different constructs and agreement measures, and none in the present sample reports agreement
+        for human-refined content.
+  \item The \emph{reliability} of automated judgements (agreement between different judge models
+        and the stability of one judge over repeated ratings) and their \emph{validity} (agreement
+        with qualified human raters) are rarely reported together for the same artefacts, although
+        the general judge literature shows that both can fail
+        \autocite{thakur2025judging,bavaresco2024judgebench,atil2024nondeterminism}.
 \end{itemize}
 
-These statements rest on six publications read in full and five checked at abstract level; a
-broader search may find studies that close parts of this gap. Within these limits, the thesis
+These statements rest on six publications read in full and further sources checked at abstract
+level; a broader search may find studies that close parts of this gap. Within these limits, the thesis
 positions itself as follows. \ogun{} is used as a research instrument in which automated
 generation strategies and an iterative refinement workflow operate on identical, recorded inputs
 (\cref{ch:system}). This makes it possible to compare automated strategies with each other, to
-compare a course before and after human refinement, and to examine how far an \ac{LLM} judge agrees
-with human raters on both. The contribution sought is therefore empirical and methodological, not a
-new interaction capability. \placeholder{Link to the research questions in
-\cref{sec:intro:research-questions} once they are approved (proposal in
-\code{planning/research/hitl-experimental-design.md}).}
+compare a course before and after human refinement, to measure how consistently different
+\ac{LLM} judges and repeated judgements rate the same artefact, and to examine how far these
+judgements agree with qualified human raters on both kinds of artefact. The contribution sought is
+therefore empirical and methodological, not a new interaction capability. The provisional research
+questions derived from this gap are stated in \cref{sec:method:research-questions-and-hypotheses}.
+\placeholder{Link to the research questions in \cref{sec:intro:research-questions} once they are
+approved at gate G2.}

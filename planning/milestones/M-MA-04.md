@@ -42,6 +42,13 @@ Everything downstream (rubric, sample, analysis plan, Ogun changes) follows from
 | **RQ3** To what extent do LLM-based evaluations agree with human assessments? | Feasible if at least 2 human raters are recruited; reuses the RQ2 artefacts. It also checks whether the judge used at scale for RQ2 is valid. | **Secondary RQ (RQ-S).** |
 | HITL refinement (from `hitl-experimental-design.md` RQ2): how does creator refinement change the quality of the same course, at what effort? | Highest risk: participants, ethics/consent, Ogun instrumentation (round artefacts cannot be judged; no editing-time capture). | **Optional exploratory question (RQ-E)**, only if the G4 go/no-go allows it. |
 
+### Update 17 November 2026 (proposal for G2, not approved)
+
+- Ch. 5 §5.1 now contains a provisional draft of the RQs and hypotheses. RQ-S is proposed in two parts: **RQ-S1** (reliability: inter-judge agreement and intra-judge repeatability of LLM judges on identical artefacts and rubric version) and **RQ-S2** (validity: judge–human agreement per dimension, relative to human–human agreement). Reason: Ogun can now run several judges and repeated judgements (live since 17 Nov 2026), and the literature separates reliability from validity (Ch. 3 §3.4.4).
+- One directional hypothesis only: **H-P1** (STRUCTURED > BASIC on source grounding), motivated by STRUCTURED's source policy and citation validation. RQ-S1/S2 are estimation questions; RQ-E exploratory.
+- Constructs to keep apart (M-MA-04.3): source grounding vs factual correctness; reliability vs validity vs educational effectiveness (the latter is out of scope: no learner outcomes).
+- Traceability RQ → measure → Ogun → chapter → gate: [milestone.md §12](milestone.md).
+
 ## 5. Prerequisites and dependencies
 
 - G1 outcome ([M-MA-02](M-MA-02.md))

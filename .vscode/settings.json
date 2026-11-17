@@ -53,7 +53,8 @@
   "ltex.dictionary": {
     "en-GB": [
       "Ogun", "Medivio", "Kollmann", "MiKTeX", "LTeX", "pdfLaTeX", "BibLaTeX", "biblatex",
-      "Biber", "biber", "latexmk", "SyncTeX", "Zotero", "masterthesis-pdf", "MSc"
+      "Biber", "biber", "latexmk", "SyncTeX", "Zotero", "masterthesis-pdf", "MSc",
+      "GroqCloud", "Ollama", "Krippendorff", "frequentist", "HITL", "JudgeRelation"
     ]
   },
   "ltex.latex.commands": {

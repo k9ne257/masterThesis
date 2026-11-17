@@ -32,6 +32,28 @@ A protocol fixed in advance separates confirmatory from exploratory analysis and
 
 Not started. Available inputs: experiment options A/B/C, confounders and measurement table in `planning/research/hitl-experimental-design.md`; open ethics questions in `planning/ethics-and-data-plan.md`; Ogun capabilities and gaps in `ai/ogun-audit.md`.
 
+### Update 17 November 2026
+
+A provisional protocol text exists as the first draft of Ch. 5 (`thesis/chapters/05-methodology.tex`). It is a proposal, not protocol v1.0; status stays `NOT_STARTED` until G2. Mapping of tasks to the draft:
+
+| Task | Draft section | Still open |
+|---|---|---|
+| 05.1 conditions | §5.2, §5.4 | D-19 (STRUCTURED configuration procedure, source policy) |
+| 05.2 input set | §5.3 | D-02, `input-set.md` |
+| 05.3 models | §5.4 | D-04, D-05, D-23 (same-family judge arm) |
+| 05.4 sampling | §5.4 | D-06 |
+| 05.5 research rubric | §5.5 | D-07 (anchors at **every** scale point; product rubric anchors only 1/3/5) |
+| 05.6 unit | §5.5 | D-08 |
+| 05.7 human protocol | §5.6.2 | D-09, D-22 (configuration shown to raters) |
+| 05.8 judge protocol | §5.6.1 | repetitions k, interleaving; D-20 (retry rule) |
+| 05.9 agreement | §5.8 | D-10 (κ weighting) |
+| 05.10 analysis plan | §5.8 | D-11; `analysis-plan.md` |
+| 05.11 sample size | §5.3, §5.8 | D-12 (after pilot) |
+| 05.12 logging | §5.3 (run manifest) | manifest format |
+| 05.13 cost | §5.7 | D-13; Ogun has **no** cost tracking (tokens only) |
+| 05.14 ethics | §5.6.3 | D-14 |
+| 05.15 threats | §5.9 | — |
+
 ## 5. Prerequisites and dependencies
 
 - Approved RQs, constructs and domain (G2, [M-MA-04](M-MA-04.md))

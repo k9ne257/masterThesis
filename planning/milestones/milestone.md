@@ -2,7 +2,7 @@
 
 This is the single source of truth for thesis progress. The detailed specifications are in the `M-MA-*.md` files in this folder, and the supervisor-facing summary is in [`../roadmap.pdf`](../roadmap.pdf) (source: [`../roadmap/roadmap.tex`](../roadmap/roadmap.tex)). A month-by-month forecast is in [`../timeline.pdf`](../timeline.pdf) (source: [`../timeline/timeline.tex`](../timeline/timeline.tex)); keep its dates in sync with §3. The moving project state for AI assistants stays in [`../../ai/current-state.md`](../../ai/current-state.md).
 
-**Last updated:** 4 November 2026 · **Roadmap version:** 0.9 (draft for G1)
+**Last updated:** 17 November 2026 (decisions D-19–D-23, traceability §12; statuses otherwise as of 4 November) · **Roadmap version:** 0.9 (draft for G1)
 
 **Status rules:** `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `IN_REVIEW` · `DONE`. A milestone becomes `DONE` only when its acceptance criteria are met **and** the evidence is linked in its file. A milestone does not become `DONE` because its planned end date has passed. Retrospective entries (October 2026) separate documented evidence from the candidate's own account.
 
@@ -251,6 +251,11 @@ No decision below has been taken. Each one is resolved with a written rationale,
 | D-16 | Frozen Ogun research commit | merged `main` vs pinned `feature/ogun-ai` | M-MA-06 | 22 Jan 2027 | open |
 | D-17 | Registration date | after G2 vs earlier | M-MA-02 | G1 | open |
 | D-18 | Chapter structure | keep 8-chapter scaffold vs provisional 10-part structure | M-MA-10 | G2 | open |
+| D-19 | STRUCTURED configuration procedure and source policy | fixed per-input configuration procedure; STRICT vs AUGMENTED for all inputs | M-MA-05 | G3 | open (added 17 Nov 2026) |
+| D-20 | Retry rule for failed generations and failed evaluations | maximum attempts per run / per evaluation; replacement policy; failures always reported | M-MA-05 | G3 | open (added 17 Nov 2026) |
+| D-21 | How refinement-round artefacts are evaluated (RQ-E) | Ogun change (judge round artefacts) vs export + judge script outside Ogun | M-MA-05/06 | G3 (only if RQ-E kept) | open (added 17 Nov 2026) |
+| D-22 | Creator configuration shown to human raters | for all artefacts / for none / as in the judge prompt (leaks STRUCTURED vs BASIC) | M-MA-05 | G3 | open (added 17 Nov 2026) |
+| D-23 | Same-family judge arm to estimate self-preference | include (scores excluded from RQ-P) vs omit | M-MA-05 | G3 | open (added 17 Nov 2026) |
 
 ---
 
@@ -272,7 +277,7 @@ Likelihood (L) and impact (I): H = high, M = medium, L = low. Reviewed at each g
 | R-10 | Formal university submission requirements unknown or missed | M | H | Collect them in November (M-MA-00.7/8) with sources | Not documented by 20 Nov | M-MA-00/11 |
 | R-11 | Limited remaining time before March 2027 | H | H | Core scope only; RQ-E optional; two buffers; writing in parallel | Any critical-path milestone more than 1 week late | all |
 | R-12 | Ethics/data-protection requirements delay human studies | M | H | Ask in early December; consent templates prepared; rating study designed to minimise personal data | No answer by mid-December | M-MA-05 |
-| R-13 | Ogun infrastructure not ready (unmerged branches, judge never run live) | M | H | First live judge run in early December; fallback script outside Ogun | Live judge run fails twice | M-MA-06 |
+| R-13 | Ogun infrastructure not ready (unmerged branches; judge only smoke-tested on one run on 17 Nov 2026; model defaults changing) | M | H | Smoke test done 17 Nov 2026 (6 completed, 1 failed evaluation on one BASIC run); next: pin judge/generation models explicitly, research rubric, freeze commit; fallback script outside Ogun | Judge failure rate in the pilot above the D-20 retry budget; reported model differs from protocol | M-MA-06 |
 | R-14 | Bias: LLM judge (self-preference, verbosity, position) and the researcher's role as Ogun owner | M | M | Cross-provider judge; blinding; length as a covariate; conflict of interest stated in the thesis | — | M-MA-05/09 |
 | R-15 | Holidays reduce availability (Christmas, Rosenmontag, Easter at submission) | H | M | Planned as reduced capacity; submission target before Good Friday | — | M-MA-06/08/11 |
 
@@ -286,8 +291,8 @@ The planning brief proposes a 10-part structure; the LaTeX scaffold currently ha
 |---|---|---|---|---|---|
 | 1 | Introduction | `01-introduction.tex` | M-MA-02, M-MA-04 | Dec 2026 (v1), final Mar 2027 | partly (contributions, summary) |
 | 2 | Background | `02-background.tex` | M-MA-01, M-MA-03 | Nov–Dec 2026 | no |
-| 3 | Related Work | `03-related-work.tex` (first draft) | M-MA-03 | now; v2 by 11 Dec 2026 | no |
-| 4 | Methodology | `05-methodology.tex` | M-MA-04, M-MA-05, M-MA-07 | Dec 2026 – Jan 2027 | no (pre-specified) |
+| 3 | Related Work | `03-related-work.tex` (first draft; §3.4 evaluation methodology extended 17 Nov 2026) | M-MA-03 | now; v2 by 11 Dec 2026 | no |
+| 4 | Methodology | `05-methodology.tex` (provisional first draft of all sections, 17 Nov 2026) | M-MA-04, M-MA-05, M-MA-07 | Dec 2026 – Jan 2027 | no (pre-specified) |
 | 5 | Research System / Ogun | `04-system-design.tex` (first draft) | M-MA-06 | now; update to frozen commit Jan 2027 | no |
 | 6 | Experiments | part of `05-methodology.tex` / `06-results.tex` | M-MA-07, M-MA-08 | setup Jan 2027; as conducted Feb 2027 | partly (as conducted) |
 | 7 | Results | `06-results.tex` | M-MA-09 | Feb–Mar 2027 | **yes** |
@@ -333,3 +338,20 @@ A short weekly report, written every Friday, stored as `planning/progress/YYYY-W
 | Date | Version | Change |
 |---|---|---|
 | 4 November 2026 | 0.9 | Initial milestone system and roadmap draft (for G1) |
+| 17 November 2026 | 0.9 (index only) | Evaluation integration: decisions D-19–D-23, R-13 updated after the first live judge smoke test, chapter mapping updated, traceability matrix §12 added. RQ-S split into RQ-S1 (judge reliability) and RQ-S2 (validity against humans) as a proposal for G2. See [`../changes/2026-11-17-evaluation-integration.md`](../changes/2026-11-17-evaluation-integration.md). Roadmap PDF not changed. |
+
+---
+
+## 12. Traceability: research questions → measures → Ogun → chapters → gates
+
+Provisional until G2 (RQs) and G3 (protocol). I = implemented in Ogun at `feature/ogun-ai` `205381f`; R = requirement for M-MA-06 (Ogun change or script); E = outside Ogun (analysis scripts, forms).
+
+| RQ | Construct / outcome group | Measures | Ogun component (status) | Artefacts | Thesis section | Gate | Open decisions |
+|---|---|---|---|---|---|---|---|
+| RQ-P | Generated-content quality | per-dimension research-rubric scores (judge, humans); generation failure rate; H-P1 on source grounding | strategies BASIC/STRUCTURED (I); run evidence + hashes (I); judge (I); research rubric (R); sampling control (R); run manifest (R) | `input-set.md`, run manifests, export, `analysis-plan.md` | Ch. 4 §4.4–4.8; Ch. 5 §5.1–5.5, §5.8 | G2, G3, G4 | D-01, D-02, D-04, D-06, D-07, D-08, D-11, D-12, D-19, D-20 |
+| RQ-S1 | Evaluation reliability | inter-judge exact/±1, MAD, signed diff (I, descriptive); weighted κ, Krippendorff α, per-artefact SD over k repeats (E) | evaluation records, repeated evaluations, JudgeRelation (I); repeatability over all repeats (E: Ogun uses first two only) | evaluation export, agreement script | Ch. 4 §4.7.6; Ch. 5 §5.6–5.8 | G2, G3 | D-05, D-10, D-20, D-23 |
+| RQ-S2 | Evaluation validity | judge–human vs human–human agreement per dimension; ICC for averaged scores | human rating submission (not implemented → E: form); blinded export (R) | `human-evaluation-protocol.md`, rating packages, key file (private) | Ch. 3 §3.4; Ch. 5 §5.6–5.8 | G3, G4 | D-09, D-10, D-14, D-22 |
+| RQ-E (optional) | Teacher-driven quality change; human edit burden | round-1 vs final scores; edit amount/categories; rounds, AI calls; accept/change/remove per lesson; editing time | round records (I); evaluation of round artefacts (R); edit timing (R) | participant protocol, coding scheme, consent forms | Ch. 4 §4.6; Ch. 5 §5.2, §5.6.3 | G4 | D-14, D-15, D-21 |
+| all | System resources | provider-reported tokens, duration/latency (I); estimated cost (E: tokens × dated prices; Ogun has no cost tracking) | token accounting (I); cost (planned in Ogun, not implemented) | cost estimate with price source and date | Ch. 5 §5.7 | G3 | D-13 |
+
+Claims that must stay out of the thesis unless new evidence appears: monetary cost tracked by Ogun; human rating input in Ogun; judging of refinement rounds; any agreement or quality figure from the 17 Nov 2026 smoke test (one run, 7 evaluations).
